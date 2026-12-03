@@ -105,15 +105,6 @@ export const links: LinkItem[] = [
         stats: statsSnapshots.blog.stats,
     },
     {
-        label: 'Email',
-        href: 'mailto:zengwc.teo2016@outlook.com',
-        icon: '/icons/email.svg',
-        color: '#0078D4',
-        colorDark: '#3FA3F0',
-        category: 'Work & Research',
-        meta: 'zengwc.teo2016@outlook.com',
-    },
-    {
         label: 'LinkedIn',
         href: 'https://www.linkedin.com/in/teozeng/',
         icon: '/icons/linkedin.svg',
@@ -226,6 +217,17 @@ export const links: LinkItem[] = [
 
 // Kept separate from identity/profile links so projects do not become Person.sameAs URLs.
 export const projects: LinkItem[] = [
+    {
+        label: 'relflow',
+        href: 'https://www.relflow.ai/latest/',
+        icon: '/icons/relflow.svg',
+        color: '#185A3C',
+        colorDark: '#68B78A',
+        category: 'Projects',
+        meta: 'Featureless predictive modeling',
+        statsId: 'relflow',
+        stats: statsSnapshots.relflow.stats,
+    },
     {
         label: 'FinOS AgentLab',
         href: 'https://finos.teozeng.dev/',

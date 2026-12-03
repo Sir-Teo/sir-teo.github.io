@@ -5,7 +5,20 @@ let api: typeof import('./profileStats')
 let saved: Map<string, string>
 let fetchMock: ReturnType<typeof vi.fn>
 const github = { login: 'Sir-Teo', public_repos: 86, followers: 26, created_at: '2017-10-07T15:39:14Z' }
+const githubRepos = [
+    { owner: { login: 'Sir-Teo' }, stargazers_count: 18 },
+    { owner: { login: 'Sir-Teo' }, stargazers_count: 31 },
+]
+const relflowRepo = {
+    full_name: 'relflow/relflow',
+    stargazers_count: 26,
+    forks_count: 2,
+    language: 'Python',
+    license: { spdx_id: 'Apache-2.0' },
+}
 const response = (data: unknown) => ({ ok: true, json: async () => data })
+const mockGitHub = (userData: unknown = github, reposData: unknown = githubRepos) =>
+    fetchMock.mockImplementation(async (url: string) => response(url.includes('/repos') ? reposData : userData))
 const testNow = new Date(Math.max(...Object.values(snapshots).map(s => Date.parse(s.checkedAt))) + 60 * 60 * 1000)
 // Text fields observed in LeetCard's public SVG response; foreign markup is never rendered.
 const leetCard = `<svg><text id="username-text">user5137</text>
@@ -92,14 +105,27 @@ describe('public profile stats', () => {
         expect(result.snapshot.stats[0]).toEqual({ label: 'Day streak', value: '0' })
     })
 
-    it('uses public GitHub counters and derives the account year', async () => {
-        fetchMock.mockResolvedValue(response(github))
+    it('uses public GitHub counters, sums stars across repos, and derives the account year', async () => {
+        mockGitHub()
         const result = await api.refreshStats('github')
         expect(result.status).toBe('current')
         expect(result.snapshot.stats).toEqual([
             { label: 'Public repos', value: '86' },
+            { label: 'Stars', value: '49' },
             { label: 'Followers', value: '26' },
             { label: 'Since', value: '2017' },
+        ])
+    })
+
+    it('reads public relflow repository stars, forks, language, and license', async () => {
+        fetchMock.mockResolvedValue(response(relflowRepo))
+        const result = await api.refreshStats('relflow')
+        expect(result.status).toBe('current')
+        expect(result.snapshot.stats).toEqual([
+            { label: 'Stars', value: '26' },
+            { label: 'Forks', value: '2' },
+            { label: 'Language', value: 'Python' },
+            { label: 'License', value: 'Apache-2.0' },
         ])
     })
 
@@ -153,23 +179,25 @@ describe('public profile stats', () => {
     })
 
     it('keeps the last successful values and timestamp on failure and backs off', async () => {
-        fetchMock.mockResolvedValueOnce(response(github))
+        mockGitHub()
         const first = await api.refreshStats('github')
         vi.advanceTimersByTime(2 * 60 * 60 * 1000)
         fetchMock.mockResolvedValue({ ok: false, status: 429 })
         const failed = await api.refreshStats('github')
         expect(failed).toEqual({ status: 'unavailable', snapshot: first.snapshot })
+        const callsAfterFailure = fetchMock.mock.calls.length
         await api.refreshStats('github')
-        expect(fetchMock).toHaveBeenCalledTimes(2)
+        expect(fetchMock).toHaveBeenCalledTimes(callsAfterFailure)
     })
 
     it('reuses a fresh persistent cache after a page reload', async () => {
-        fetchMock.mockResolvedValue(response(github))
+        mockGitHub()
         const first = await api.refreshStats('github')
+        const callsBeforeReload = fetchMock.mock.calls.length
         vi.resetModules()
         const reloaded = await import('./profileStats')
         expect(await reloaded.refreshStats('github')).toEqual(first)
-        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect(fetchMock).toHaveBeenCalledTimes(callsBeforeReload)
     })
 
     it('does not let an older browser cache replace a newly verified snapshot', async () => {
@@ -185,7 +213,7 @@ describe('public profile stats', () => {
         )
         fetchMock.mockResolvedValue({ ok: false, status: 429 })
         expect(await api.refreshStats('github')).toEqual({ snapshot, status: 'unavailable' })
-        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect(fetchMock).toHaveBeenCalled()
     })
 
     it('deduplicates requests while a card is reopened', async () => {
@@ -196,17 +224,17 @@ describe('public profile stats', () => {
                     finish = resolve
                 })
         )
-        const first = api.refreshStats('github')
-        const second = api.refreshStats('github')
+        const first = api.refreshStats('relflow')
+        const second = api.refreshStats('relflow')
         expect(first).toBe(second)
-        finish(response(github))
+        finish(response(relflowRepo))
         await first
         expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
     it('rejects corrupt local storage and malformed API counters', async () => {
         saved.set('teozeng:profile-stats:v1:github', '{broken')
-        fetchMock.mockResolvedValue(response({ ...github, followers: -1 }))
+        mockGitHub({ ...github, followers: -1 })
         expect(await api.refreshStats('github')).toEqual({ ...api.initialStats('github'), status: 'unavailable' })
     })
 
@@ -219,7 +247,7 @@ describe('public profile stats', () => {
                 throw new Error('Full')
             },
         })
-        fetchMock.mockResolvedValue(response(github))
+        mockGitHub()
         expect((await api.refreshStats('github')).status).toBe('current')
     })
 

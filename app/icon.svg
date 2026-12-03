@@ -1,12 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-    <defs>
-        <linearGradient id="logo" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stop-color="#6366f1" />
-            <stop offset="0.5" stop-color="#ec4899" />
-            <stop offset="1" stop-color="#f59e0b" />
-        </linearGradient>
-    </defs>
-    <rect width="32" height="32" rx="7" fill="url(#logo)" />
-    <rect x="6" y="8" width="20" height="4" rx="1.5" fill="#ffffff" />
-    <rect x="14" y="8" width="4" height="17" rx="1.5" fill="#ffffff" />
+  <defs>
+    <clipPath id="s">
+      <rect width="32" height="32" rx="7" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#s)">
+    <rect width="32" height="32" fill="#0f172a" />
+    <!-- Jade robe collar -->
+    <path d="M5 32c1.8-5.2 6.2-7.5 11-7.5s9.2 2.3 11 7.5z" fill="#15803d" />
+    <!-- Wide angled Shifu ears -->
+    <path d="M6.8 17.5C3.5 13 3.2 7.2 5.7 5.7c2.3-1.4 6.2 1.8 8.3 6.2z" fill="#f8fafc" />
+    <path d="M7.6 15.6C5.4 12.4 5.2 8.4 6.7 7.5c1.4-.8 3.9 1.3 5.2 4.3z" fill="#c25e22" />
+    <path d="M25.2 17.5c3.3-4.5 3.6-10.3 1.1-11.8-2.3-1.4-6.2 1.8-8.3 6.2z" fill="#f8fafc" />
+    <path d="M24.4 15.6c2.2-3.2 2.4-7.2.9-8.1-1.4-.8-3.9 1.3-5.2 4.3z" fill="#c25e22" />
+    <!-- Head -->
+    <path d="M6.6 18.2c0-4.2 4.1-7.2 9.4-7.2s9.4 3 9.4 7.2c0 4.4-4.2 7.3-9.4 7.3s-9.4-2.9-9.4-7.3z" fill="#f8fafc" />
+    <!-- Angled rust eye masks -->
+    <path d="M8.9 16.5c.7-.9 2-.8 3.6-.1 1.1.5 2 1.1 2.2 1.9-.3 1.3-1.8 2-3.5 1.8-1.6-.2-2.7-1.1-2.5-2.4.1-.5.1-.9.2-1.2z" fill="#c25e22" />
+    <path d="M23.1 16.5c-.7-.9-2-.8-3.6-.1-1.1.5-2 1.1-2.2 1.9.3 1.3 1.8 2 3.5 1.8 1.6-.2 2.7-1.1 2.5-2.4-.1-.5-.1-.9-.2-1.2z" fill="#c25e22" />
+    <!-- Eyes -->
+    <circle cx="12.1" cy="18" r="1.25" fill="#0f172a" />
+    <circle cx="19.9" cy="18" r="1.25" fill="#0f172a" />
+    <!-- Nose -->
+    <ellipse cx="16" cy="21.4" rx="1.35" ry="0.9" fill="#d97762" />
+    <!-- Goatee tuft -->
+    <path d="M14.9 25l1.1 2.9 1.1-2.9z" fill="#f8fafc" />
+  </g>
 </svg>

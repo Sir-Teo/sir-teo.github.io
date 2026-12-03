@@ -45,7 +45,9 @@ function buildFS(): Dir {
     const contactRows = [email && `email    ${email}`, discord && `discord  ${discord}`].filter(Boolean)
     return {
         'about.txt': `${profile.name}\n${'='.repeat(profile.name.length)}\n${profile.tagline}\n`,
-        'contact.txt': `${contactRows.join('\n')}\n\nMore links live in ./social — try: ls social\n`,
+        'contact.txt': `${
+            contactRows.length ? `${contactRows.join('\n')}\n\n` : ''
+        }More links live in ./social — try: ls social\n`,
         'readme.md': `# ${profile.name}\n\nWelcome to the terminal. Type \`help\` for commands,\n\`ls\` to look around, or \`neofetch\` for system info.\n`,
         social,
     }

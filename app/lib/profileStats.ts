@@ -4,7 +4,9 @@ const HOUR = 60 * 60 * 1000
 const RETRY_DELAY = 5 * 60 * 1000
 const CACHE_PREFIX = 'teozeng:profile-stats:v1:'
 type ObjectData = Record<string, unknown>
-type Provider = { url: string; ttl: number; html?: boolean; parse: (data: unknown) => LinkStat[] }
+type SingleProvider = { url: string; ttl: number; html?: boolean; parse: (data: unknown) => LinkStat[] }
+type CustomProvider = { ttl: number; fetch: (signal: AbortSignal) => Promise<LinkStat[]> }
+type Provider = SingleProvider | CustomProvider
 export type StatsState = { snapshot: StatsSnapshot; status: 'saved' | 'current' | 'unavailable' }
 
 function object(value: unknown): ObjectData {
@@ -24,6 +26,49 @@ function leetCardField(svg: string, id: string): string {
     const matches = Array.from(svg.matchAll(new RegExp(`<text\\b[^>]*\\bid=["']${id}["'][^>]*>([^<]*)<\\/text>`, 'g')))
     if (matches.length !== 1) throw new Error('Unrecognized LeetCard')
     return matches[0][1].trim()
+}
+
+async function fetchResource(url: string, signal: AbortSignal, html?: boolean): Promise<unknown> {
+    const response = await fetch(url, {
+        signal,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+    })
+    if (!response.ok) throw new Error('Stats unavailable')
+    return html ? response.text() : response.json()
+}
+
+async function fetchGitHubStats(signal: AbortSignal): Promise<LinkStat[]> {
+    const fetchPage = (page: number) =>
+        fetchResource(`https://api.github.com/users/Sir-Teo/repos?per_page=100&type=owner&page=${page}`, signal)
+    const [userData, firstPage] = await Promise.all([
+        fetchResource('https://api.github.com/users/Sir-Teo', signal),
+        fetchPage(1),
+    ])
+    const user = object(userData)
+    if (user.login !== 'Sir-Teo' || typeof user.created_at !== 'string') throw new Error('Unexpected user')
+    const year = new Date(user.created_at).getUTCFullYear()
+    if (!Number.isFinite(year)) throw new Error('Invalid account date')
+
+    let stars = 0
+    let batch = firstPage
+    for (let page = 1; page <= 20; page++) {
+        if (!Array.isArray(batch)) throw new Error('Invalid repository list')
+        for (const item of batch) {
+            const repo = object(item)
+            if (object(repo.owner).login !== 'Sir-Teo') throw new Error('Unexpected repository owner')
+            stars += number(repo.stargazers_count)
+        }
+        if (batch.length < 100) break
+        batch = await fetchPage(page + 1)
+    }
+
+    return [
+        stat('Public repos', number(user.public_repos)),
+        { label: 'Stars', value: Math.round(stars).toLocaleString('en-US') },
+        stat('Followers', number(user.followers)),
+        stat('Since', year),
+    ]
 }
 
 const providers: Partial<Record<StatsId, Provider>> = {
@@ -68,18 +113,27 @@ const providers: Partial<Record<StatsId, Provider>> = {
         },
     },
     github: {
-        url: 'https://api.github.com/users/Sir-Teo',
+        ttl: HOUR,
+        fetch: fetchGitHubStats,
+    },
+    relflow: {
+        url: 'https://api.github.com/repos/relflow/relflow',
         ttl: HOUR,
         parse(data) {
-            const user = object(data)
-            if (user.login !== 'Sir-Teo' || typeof user.created_at !== 'string') throw new Error('Unexpected user')
-            const year = new Date(user.created_at).getUTCFullYear()
-            if (!Number.isFinite(year)) throw new Error('Invalid account date')
-            return [
-                stat('Public repos', number(user.public_repos)),
-                stat('Followers', number(user.followers)),
-                stat('Since', year),
+            const repo = object(data)
+            if (repo.full_name !== 'relflow/relflow') throw new Error('Unexpected repository')
+            const stats: LinkStat[] = [
+                { label: 'Stars', value: Math.round(number(repo.stargazers_count)).toLocaleString('en-US') },
+                { label: 'Forks', value: Math.round(number(repo.forks_count)).toLocaleString('en-US') },
             ]
+            if (typeof repo.language === 'string' && repo.language) {
+                stats.push({ label: 'Language', value: repo.language })
+            }
+            const license = repo.license ? object(repo.license).spdx_id : undefined
+            if (typeof license === 'string' && license && license !== 'NOASSERTION') {
+                stats.push({ label: 'License', value: license })
+            }
+            return stats
         },
     },
     chess: {
@@ -190,14 +244,11 @@ export function refreshStats(id: StatsId): Promise<StatsState> {
         const controller = new AbortController()
         const timeout = setTimeout(() => controller.abort(), 8000)
         try {
-            const response = await fetch(provider.url, {
-                signal: controller.signal,
-                credentials: 'omit',
-                referrerPolicy: 'no-referrer',
-            })
-            if (!response.ok) throw new Error('Stats unavailable')
-            const data: unknown = provider.html ? await response.text() : await response.json()
-            const snapshot = { checkedAt: new Date().toISOString(), stats: provider.parse(data) }
+            const stats =
+                'fetch' in provider
+                    ? await provider.fetch(controller.signal)
+                    : provider.parse(await fetchResource(provider.url, controller.signal, provider.html))
+            const snapshot = { checkedAt: new Date().toISOString(), stats }
             memory.set(id, snapshot)
             retryAt.delete(id)
             try {

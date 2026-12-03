@@ -1,14 +1,18 @@
 {
     "github": {
-        "checkedAt": "2026-10-23T19:36:55Z",
+        "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
             {
                 "label": "Public repos",
-                "value": "85"
+                "value": "91"
+            },
+            {
+                "label": "Stars",
+                "value": "309"
             },
             {
                 "label": "Followers",
-                "value": "25"
+                "value": "35"
             },
             {
                 "label": "Since",
@@ -16,8 +20,29 @@
             }
         ]
     },
+    "relflow": {
+        "checkedAt": "2026-12-03T19:34:00Z",
+        "stats": [
+            {
+                "label": "Stars",
+                "value": "26"
+            },
+            {
+                "label": "Forks",
+                "value": "2"
+            },
+            {
+                "label": "Language",
+                "value": "Python"
+            },
+            {
+                "label": "License",
+                "value": "Apache-2.0"
+            }
+        ]
+    },
     "chess": {
-        "checkedAt": "2026-10-23T19:36:55Z",
+        "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
             {
                 "label": "Blitz",
@@ -34,11 +59,11 @@
         ]
     },
     "ogs": {
-        "checkedAt": "2026-10-23T19:36:55Z",
+        "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
             {
                 "label": "Overall rating",
-                "value": "1708"
+                "value": "1718"
             }
         ]
     },
@@ -56,16 +81,16 @@
         ]
     },
     "blog": {
-        "checkedAt": "2026-10-23T19:36:55Z",
+        "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
             {
                 "label": "Articles",
-                "value": "8"
+                "value": "25"
             }
         ]
     },
     "gallery": {
-        "checkedAt": "2026-10-23T19:36:55Z",
+        "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
             {
                 "label": "Photos",
@@ -74,7 +99,7 @@
         ]
     },
     "leetcode": {
-        "checkedAt": "2026-10-23T19:36:55Z",
+        "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
             {
                 "label": "Solved",
@@ -82,11 +107,11 @@
             },
             {
                 "label": "Easy",
-                "value": "70"
+                "value": "69"
             },
             {
                 "label": "Medium",
-                "value": "100"
+                "value": "101"
             },
             {
                 "label": "Hard",
@@ -95,15 +120,15 @@
         ]
     },
     "duolingo": {
-        "checkedAt": "2026-10-23T19:36:55Z",
+        "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
             {
                 "label": "Day streak",
-                "value": "896"
+                "value": "937"
             },
             {
                 "label": "XP",
-                "value": "127,518"
+                "value": "131,862"
             },
             {
                 "label": "Courses",
@@ -154,19 +179,19 @@
         ]
     },
     "scholar": {
-        "checkedAt": "2026-10-23T19:48:21Z",
+        "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
             {
                 "label": "Articles",
-                "value": "5"
+                "value": "6"
             },
             {
                 "label": "Citations",
-                "value": "9"
+                "value": "10"
             },
             {
                 "label": "h-index",
-                "value": "1"
+                "value": "2"
             },
             {
                 "label": "i10-index",
@@ -175,15 +200,15 @@
         ]
     },
     "youtube": {
-        "checkedAt": "2026-10-23T19:48:21Z",
+        "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
             {
                 "label": "Videos",
-                "value": "44"
+                "value": "337"
             },
             {
                 "label": "Subscribers",
-                "value": "30"
+                "value": "478"
             }
         ]
     },
@@ -239,7 +264,7 @@
         ]
     },
     "steam": {
-        "checkedAt": "2026-10-23T19:48:21Z",
+        "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
             {
                 "label": "Level",
