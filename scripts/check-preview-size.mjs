@@ -47,6 +47,10 @@ console.log(`On demand: ${(cards[0].gzip / 1024).toFixed(1)} KiB hover cards; ${
 console.log(
     `Game film code: ${(bytes / 1024).toFixed(1)} KiB raw / ${(gzip / 1024).toFixed(1)} KiB gzip; loaded on demand.`
 )
+// First paint needs the heading early; past about 60 KB it slips to a later chunk.
+const headBytes = html.indexOf('<h1')
+if (headBytes < 0 || headBytes > 52 * 1024) throw new Error(`The heading starts ${(headBytes / 1024).toFixed(1)} KiB into the page (limit 52)`)
+console.log(`Heading starts ${(headBytes / 1024).toFixed(1)} KiB into the page.`)
 const htmlGzip = gzipSync(html).length
 if (htmlGzip > 32 * 1024) throw new Error(`Page with inlined CSS and icons exceeds 32 KiB gzip: ${(htmlGzip / 1024).toFixed(1)} KiB`)
 console.log(`Page with inlined CSS and icons: ${(htmlGzip / 1024).toFixed(1)} KiB gzip.`)

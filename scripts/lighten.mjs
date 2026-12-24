@@ -77,7 +77,10 @@ async function lighten(file, interactive) {
     const css = (await Promise.all(sheets.map(sheet => readFile(local(sheet), 'utf8')))).join('')
     if (!css || /url\((?!["']?data:)/.test(css) || css.includes('</style'))
         throw new Error(`${file}: the stylesheet cannot be inlined as it is`)
-    const style = `<style>${css}${variables.length ? `:root{${variables.join(';')}}` : ''}</style>`
+    const style = `<style>${css}</style>`
+    // Icons go after the content: ahead of it, they push the text out of the first
+    // chunk the browser receives, and first paint waits for the next one.
+    const iconStyle = variables.length ? `<style>:root{${variables.join(';')}}</style>` : ''
 
     const scripts = interactive
         ? eager.map(path => `<link rel="modulepreload" href="${path}">`).join('') +
@@ -89,6 +92,7 @@ async function lighten(file, interactive) {
         : ''
     // Function replacement: the CSS may contain `$` sequences.
     html = html.replace('</head>', () => `${style}${scripts}</head>`)
+    html = html.replace('</body>', () => `${iconStyle}</body>`)
     if (html.includes('/_next/')) throw new Error(`${file} still refers to /_next/`)
     await writeFile(resolve(root, file), html)
 }
