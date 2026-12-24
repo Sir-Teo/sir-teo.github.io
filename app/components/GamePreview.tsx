@@ -6,6 +6,7 @@ const films = {
     crown: { name: 'game-crown', title: 'Deploying troops in a Crown & Clan raid' },
     royale: { name: 'game-royale-arena', title: 'A close-up of troops battling across the Clash Royale bridge' },
     rift: { name: 'game-rift', title: 'Ashe attacking and casting Volley in Summoner’s Rift' },
+    kings: { name: 'game-kings', title: 'Arthur charging an enemy hero in Honor of Kings' },
     postcard: { name: 'game-gta', title: 'Exploring San Andreas' },
     finos: { name: 'finos-app', title: 'Opening a recorded FinOS research report and reviewing its sources' },
     ideas: { name: 'ideas-map', title: 'Tracing connections across the main Ideas, Visualized graph' },

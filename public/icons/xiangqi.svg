@@ -1,12 +1,9 @@
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="1.8"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <circle cx="12" cy="12" r="10" />
-  <path d="M7 7h10M8 11h8M7 16h10M10 7v9m4-9v9M6 19h12" />
+<svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <title>Xiangqi general piece</title>
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+    <circle cx="12" cy="12" r="9" fill="#fff"/>
+    <path d="M7.5 8.75v4M9.7 7v5.2c0 2-.6 3.5-2 4.7M12 14.4V9.7h4.9v3.9c0 .7-.35.95-1.25.9M14.45 7v10.2" fill="none" stroke="#000" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </mask>
+  <circle opacity=".4" cx="12" cy="12" r="11"/>
+  <circle cx="12" cy="12" r="9" mask="url(#cut)"/>
 </svg>

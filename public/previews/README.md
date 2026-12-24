@@ -44,6 +44,7 @@ Each game has one short silent loop of actual gameplay, using the same `PreviewF
 - **Crown & Clan:** deploying barbarians and archers in a Goblin Forest raid.
 - **Clash Royale:** troops and a Fireball during an offline AI battle in Goblin Stadium.
 - **Summoner’s Rift:** Ashe attacking a target dummy and casting Volley on the production map.
+- **Honor of Kings:** Arthur charging, whirling and leaping onto an enemy hero in practice mode.
 - **San Andreas:** CJ leaving the starting alley and exploring East Los Santos on foot.
 
 Recorded through the deployed apps on October 21, 2026: `coc.teozeng.dev`, `teozeng.dev/web-lol`, and `teozeng.dev/web-gta`. Frames retain capture timestamps before conversion to 640 × 360 H.264 at 24 fps, CRF 28–29, with no audio and fast-start metadata. WebP posters come from the recordings. Artwork belongs to the source projects and their respective rights holders.
@@ -55,9 +56,14 @@ is parked outside the recording. It uses 640 × 444 H.264 at 24 fps, CRF 26, wit
 a poster at 1.8 seconds. Clip and poster total **180 KiB**. The card matches this
 frame's aspect ratio. The crown icon adapts the source app's `public/crown.svg`.
 
+Honor of Kings was captured from `teozeng.dev/web-honor-of-kings/` on December 24,
+2026. The game clock was stepped one 24 fps frame at a time so the footage stays
+smooth without a GPU; the match itself is unedited. The frame crops out the minimap
+and skill bar.
+
 Only the open card mounts its clip. Closing unmounts and pauses it; hidden tabs pause playback. Reduced-motion users see the poster until they press Play, with `preload="none"` preventing automatic video downloads. Media errors retain a still preview and the external game link. Both film types use an inset rounded frame, a 44px play/pause target and a subtle loop-progress line; the footage has no overlaid labels during normal playback. No game engines, iframe windows, or asset packs are loaded by these previews.
 
-The four game clips and posters total approximately **897 KiB**. `npm run build` checks a lazy game-film chunk capped at **4 KiB gzip / 8 KiB raw**, **600 KiB per clip / 50 KiB per poster / 1600 KiB combined**, and absence of game films and their UI chunk from the initial HTML. Replaced screenshot assets have been removed.
+The five game clips and posters total approximately **1209 KiB**. `npm run build` checks a lazy game-film chunk capped at **4 KiB gzip / 8 KiB raw**, **600 KiB per clip / 50 KiB per poster / 1600 KiB combined**, and absence of game films and their UI chunk from the initial HTML. Replaced screenshot assets have been removed.
 
 ## Ideas, Visualized
 

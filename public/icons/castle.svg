@@ -1,0 +1,9 @@
+<svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <title>Castle keep</title>
+  <path d="M12 6V1.75" stroke="#000" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M12.6 1.3c1.5-.6 2.8.7 4.7.1v3c-1.9.6-3.2-.7-4.7-.1Z"/>
+  <path d="M4.25 6.5H6.5a.75.75 0 0 1 .75.75V9h3V7.25a.75.75 0 0 1 .75-.75h2a.75.75 0 0 1 .75.75V9h3V7.25a.75.75 0 0 1 .75-.75h2.25a.75.75 0 0 1 .75.75v3.6a1.5 1.5 0 0 1-.44 1.06L18.6 13.25H5.4l-1.46-1.34a1.5 1.5 0 0 1-.44-1.06v-3.6a.75.75 0 0 1 .75-.75Z"/>
+  <path opacity=".4" fill-rule="evenodd" d="M5.5 14.25h13V20H15v-1.25a3 3 0 0 0-6 0V20H5.5Z"/>
+  <path d="M12 16.75a2 2 0 0 0-2 2V20h4v-1.25a2 2 0 0 0-2-2Z"/>
+  <rect x="3.5" y="20.25" width="17" height="2" rx="1"/>
+</svg>

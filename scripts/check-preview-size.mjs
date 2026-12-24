@@ -48,7 +48,7 @@ console.log(
     `Game film code: ${(bytes / 1024).toFixed(1)} KiB raw / ${(gzip / 1024).toFixed(1)} KiB gzip; loaded on demand.`
 )
 let mediaBytes = 0
-for (const game of ['crown', 'royale-arena', 'rift', 'gta']) {
+for (const game of ['crown', 'royale-arena', 'rift', 'kings', 'gta']) {
     for (const extension of ['mp4', 'webp']) {
         const file = `/previews/game-${game}.${extension}`
         const size = (await readFile(resolve(root, file.slice(1)))).length
@@ -59,7 +59,7 @@ for (const game of ['crown', 'royale-arena', 'rift', 'gta']) {
     }
 }
 if (mediaBytes > 1600 * 1024) throw new Error('Game media exceeds 1600 KiB total')
-console.log(`All four game films + posters: ${(mediaBytes / 1024).toFixed(1)} KiB; only the open card loads its film.`)
+console.log(`All five game films + posters: ${(mediaBytes / 1024).toFixed(1)} KiB; only the open card loads its film.`)
 console.log(`Initial page scripts: ${(initialGzip / 1024).toFixed(1)} KiB gzip (measured locally).`)
 
 let finosBytes = 0

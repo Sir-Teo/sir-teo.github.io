@@ -28,7 +28,18 @@ export type LinkItem = {
     description?: string // project introduction shown in the hover/focus/tap preview
     tags?: string[] // a few useful features or topics for project previews
     preview?: {
-        mode: 'crown' | 'royale' | 'rift' | 'postcard' | 'chess' | 'xiangqi' | 'go' | 'videos' | 'finos' | 'ideas'
+        mode:
+            | 'crown'
+            | 'royale'
+            | 'rift'
+            | 'kings'
+            | 'postcard'
+            | 'chess'
+            | 'xiangqi'
+            | 'go'
+            | 'videos'
+            | 'finos'
+            | 'ideas'
         videos?: {
             id: string
             title: string
@@ -251,7 +262,7 @@ export const projects: LinkItem[] = [
     {
         label: 'Crown & Clan',
         href: 'https://coc.teozeng.dev/',
-        icon: '/icons/clashofclans.svg',
+        icon: '/icons/castle.svg',
         color: '#E9A409',
         category: 'Projects',
         meta: 'Village-building strategy',
@@ -278,9 +289,19 @@ export const projects: LinkItem[] = [
         preview: { mode: 'rift' },
     },
     {
+        label: 'Honor of Kings',
+        href: 'https://teozeng.dev/web-honor-of-kings/',
+        icon: '/icons/kings.svg',
+        color: '#2F5FD0',
+        colorDark: '#8FB2FF',
+        category: 'Projects',
+        meta: '5v5 browser MOBA',
+        preview: { mode: 'kings' },
+    },
+    {
         label: 'San Andreas',
         href: 'https://teozeng.dev/web-gta/',
-        icon: '/icons/car.svg',
+        icon: '/icons/palm.svg',
         color: '#16A34A',
         colorDark: '#4ADE80',
         category: 'Projects',

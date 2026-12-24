@@ -84,6 +84,57 @@ html {
     background-color: var(--icd, var(--ic, currentColor));
 }
 
+/* Soft-square link buttons: a tinted icon badge beside the label. --chip is the
+   link's brand color, so the badge, hover border and glow all share one hue. */
+.link-chip {
+    --chip: var(--ic, #475569);
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 6px 14px 6px 6px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    color: #334155;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+    transition: border-color 150ms, box-shadow 150ms, transform 150ms;
+}
+.dark .link-chip {
+    --chip: var(--icd, var(--ic, #cbd5e1));
+    border-color: #273449;
+    background: #111a2b;
+    color: #e2e8f0;
+}
+.link-badge {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 8px;
+    color: var(--chip);
+    background: color-mix(in srgb, var(--chip) 11%, transparent);
+    transition: background-color 150ms;
+}
+.dark .link-badge { background: color-mix(in srgb, var(--chip) 17%, transparent); }
+.link-chip:active { transform: scale(.97); }
+[aria-expanded='true'] > .link-chip,
+.link-chip[aria-expanded='true'] { border-color: color-mix(in srgb, var(--chip) 60%, transparent); }
+@media (hover: hover) {
+    .link-chip:hover {
+        border-color: color-mix(in srgb, var(--chip) 60%, transparent);
+        box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--chip) 45%, transparent);
+    }
+    .link-chip:hover .link-badge { background: color-mix(in srgb, var(--chip) 20%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .link-chip, .link-badge { transition: none; }
+}
+
 .avatar-ring {
     display: inline-flex;
     border-radius: 9999px;
@@ -219,9 +270,6 @@ html {
     padding-bottom: 10px;
 }
 .profile-qr-image { display: block; width: calc(100% - 24px); height: auto; max-height: calc(100dvh - 8rem); margin: 0 auto; border-radius: 9px; object-fit: contain; }
-@media (hover: none), (pointer: coarse) {
-    .link-chip { min-height: 44px; }
-}
 /* The same quiet film surface and controls for apps, games and explainers. */
 .preview-loading {
     display: grid;

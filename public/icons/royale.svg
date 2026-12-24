@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M10 18l13 10L32 12l9 16 13-10-5 26H15zM15 47h34v6H15z"/></svg>
+<svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <title>Crown</title>
+  <path opacity=".4" d="M3.5 8.5 8.2 12 12 5.5l3.8 6.5 4.7-3.5-1.75 8.75H5.25Z"/>
+  <path d="M3.5 8.5 8.2 12 12 5.5l3.8 6.5 4.7-3.5-1.75 8.25H5.25Z" fill="none" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="3.25" cy="7.5" r="1.75"/>
+  <circle cx="12" cy="4.25" r="2"/>
+  <circle cx="20.75" cy="7.5" r="1.75"/>
+  <path d="m12 10.75 1.75 2.25L12 15.25 10.25 13Z"/>
+  <rect x="4.25" y="18.5" width="15.5" height="2.75" rx="1.375"/>
+</svg>

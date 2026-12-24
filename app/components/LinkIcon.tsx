@@ -6,7 +6,7 @@ export default function IconMask({ link, className = 'h-4 w-4' }: { link: LinkIt
     if (link.iconStyle === 'original') {
         return (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={link.icon} alt="" width={18} height={18} className="h-[18px] w-[18px] shrink-0 rounded-[4px]" />
+            <img src={link.icon} alt="" width={18} height={18} className={`shrink-0 rounded-[4px] ${className}`} />
         )
     }
     return (
