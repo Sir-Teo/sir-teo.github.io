@@ -44,7 +44,8 @@ hidden tabs pause playback and reduced-motion users see the poster until Play.
 One 13-second silent loop of the actual browser app solving `integrate x^2 sin x`
 and `solve y'' + y = sin(2x)`, each graded Proved. Captured on December 24, 2026
 from a local build of `Sir-Teo/quod` at `6c29657`; the engine's answers are
-unedited and only the typing is paced. It uses the shared player, 640 × 360 H.264
+unedited, the typing is paced, and recording-only CSS keeps the reason line clear of
+the pause button. It uses the shared player, 640 × 360 H.264
 at 24 fps, CRF 25, with the same 250 KiB / 50 KiB build caps as FinOS. The card
 opens the GitHub repository because the hosted copy lacks its WebAssembly file.
 

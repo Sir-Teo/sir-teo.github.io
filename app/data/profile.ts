@@ -25,7 +25,7 @@ export type LinkItem = {
     qrcode?: string // for QR-only links like WeChat
     handle?: string // for copy-on-click handles with no URL (e.g. Discord)
     category: LinkCategory // which grouped section the chip lives in
-    meta?: string // short subtitle (handle / id) shown in the hover card
+    meta?: string // short subtitle shown in the hover card (\u00a0 keeps a dot off the start of a line)
     description?: string // project introduction shown in the hover/focus/tap preview
     tags?: string[] // a few useful features or topics for project previews
     preview?: {
@@ -239,7 +239,7 @@ export const projects: LinkItem[] = [
         icon: '/icons/youtube.svg',
         color: '#FF0000',
         category: 'Projects',
-        meta: 'Animated explainers',
+        meta: 'Physics and AI, animated',
         preview: {
             mode: 'videos',
             videos: [
@@ -337,7 +337,7 @@ export const projects: LinkItem[] = [
         icon: '/icons/chess.svg',
         color: '#81B64C',
         category: 'Games',
-        meta: 'Chess · play & analyze',
+        meta: 'Chess\u00a0· play & analyze',
         preview: { mode: 'chess' },
     },
     {
@@ -347,7 +347,7 @@ export const projects: LinkItem[] = [
         color: '#DC2626',
         colorDark: '#F87171',
         category: 'Games',
-        meta: 'Chinese chess · play & analyze',
+        meta: 'Chinese chess\u00a0· play & analyze',
         preview: { mode: 'xiangqi' },
     },
     {
@@ -357,7 +357,7 @@ export const projects: LinkItem[] = [
         color: '#7C3AED',
         colorDark: '#A78BFA',
         category: 'Games',
-        meta: 'Go / Weiqi · play & analyze',
+        meta: 'Go / Weiqi\u00a0· play & analyze',
         preview: { mode: 'go' },
     },
 ]

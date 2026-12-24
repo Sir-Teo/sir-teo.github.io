@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import { profile } from './data/profile'
 
@@ -11,7 +13,14 @@ export const alt = `${profile.name} — ${profile.jobTitle}`
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
-export default function OpengraphImage() {
+// The renderer's own font has one weight, so the name's semibold needs a real file.
+const font = async (weight: 400 | 600) => ({
+    name: 'Inter',
+    weight,
+    data: await readFile(join(process.cwd(), `app/fonts/inter-latin-${weight}-normal.woff`)),
+})
+
+export default async function OpengraphImage() {
     return new ImageResponse(
         (
             <div
@@ -23,6 +32,7 @@ export default function OpengraphImage() {
                     justifyContent: 'flex-end',
                     background: '#ffffff',
                     padding: '80px',
+                    fontFamily: 'Inter',
                 }}
             >
                 <div style={{ display: 'flex', fontSize: 92, fontWeight: 600, color: '#0f172a', letterSpacing: -2 }}>
@@ -32,11 +42,11 @@ export default function OpengraphImage() {
                     {profile.jobTitle} · {profile.location}
                 </div>
                 <div style={{ display: 'flex', width: '100%', height: 1, background: '#e2e8f0', margin: '44px 0 0' }} />
-                <div style={{ display: 'flex', marginTop: 28, fontSize: 28, color: '#94a3b8' }}>
+                <div style={{ display: 'flex', marginTop: 28, fontSize: 28, color: '#64748b' }}>
                     {profile.url.replace('https://', '')}
                 </div>
             </div>
         ),
-        size
+        { ...size, fonts: await Promise.all([font(400), font(600)]) }
     )
 }

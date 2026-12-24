@@ -124,9 +124,7 @@ export default function StatCard({
                         : ['chess', 'xiangqi', 'go'].includes(link.preview.mode)
                         ? 'var(--review-preview-width, 22rem)'
                         : '24rem'
-                    : link.stravaSummary
-                    ? '20rem'
-                    : '18rem',
+                    : '20rem',
                 maxWidth: 'calc(100vw - 1.5rem)',
                 visibility: position ? 'visible' : 'hidden',
             }}

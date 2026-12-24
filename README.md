@@ -32,6 +32,9 @@ or new GitHub Action is used for stats; the existing Pages deployment is unchang
 Next.js runtime. Only `Links` and `ThemeToggle` run in the browser, so a new
 interactive component outside them must be added to `app/client/main.tsx`.
 `scripts/check-preview-size.mjs` fails the build if the page grows past its budget.
+`scripts/lighten.mjs` also gives the link-preview image its `.png` extension, because GitHub
+Pages chooses the content type by extension. Its Inter files live in `app/fonts` and
+are only read at build time.
 
 The October 23, 2026 refresh checked all seven existing public-data providers and
 the following profile pages. These manual sources do not gain browser polling:

@@ -40,10 +40,18 @@ export default function ThemeToggle() {
     const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
     useEffect(() => {
-        setTheme(readTheme())
-        setPhase(moonPhase(new Date()))
         // The terminal can switch themes too, so follow the class rather than our own clicks.
-        const observer = new MutationObserver(() => setTheme(readTheme()))
+        const follow = () => {
+            setTheme(readTheme())
+            // The phone browser's bar should match the chosen theme, not only the system's.
+            const background = getComputedStyle(document.body).backgroundColor
+            document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(meta => {
+                meta.content = background
+            })
+        }
+        follow()
+        setPhase(moonPhase(new Date()))
+        const observer = new MutationObserver(follow)
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
         window.addEventListener('eclipse', startEclipse)
         return () => {

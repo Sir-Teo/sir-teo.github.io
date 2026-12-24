@@ -23,7 +23,7 @@ function personJsonLd() {
 
 export default function Home() {
     return (
-        <main className="mx-auto max-w-2xl px-4 py-8 min-[390px]:px-5 sm:px-6 sm:py-10 lg:max-w-[52rem] lg:py-[clamp(3rem,9vh,8rem)]">
+        <main className="mx-auto max-w-[44.5rem] px-4 py-8 min-[390px]:px-5 sm:px-6 sm:py-10 lg:max-w-[52rem] lg:py-[clamp(3rem,9vh,8rem)]">
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd()) }} />
             <header className="flex flex-row items-center gap-4 sm:gap-5">
                 <span className="avatar-ring shrink-0">

@@ -3,8 +3,12 @@
 @tailwind utilities;
 
 html {
-    scroll-behavior: smooth;
+    color-scheme: light; /* scrollbars and other browser-drawn parts follow the theme */
     -webkit-font-smoothing: antialiased;
+}
+html.dark { color-scheme: dark; }
+@media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
 }
 
 /* ── Theme-toggle eclipse easter egg ─────────────────────────────────────────
@@ -261,6 +265,14 @@ html {
 .dark .link-icon {
     background-color: var(--icd, var(--ic, currentColor));
 }
+/* Icons are masked backgrounds, which high-contrast mode would otherwise erase. */
+@media (forced-colors: active) {
+    .link-icon { background-color: CanvasText !important; forced-color-adjust: none; }
+}
+/* On paper, keep the content and drop what can only be clicked. */
+@media print {
+    .theme-toggle, .link-groups > div { display: none !important; }
+}
 
 /* Soft-square link buttons: a tinted icon badge beside the label. --chip is the
    link's brand color, so the badge, hover border and glow all share one hue. */
@@ -316,11 +328,12 @@ html {
     /* The pointer leaves cards by itself, so only touch needs the close button. */
     [data-hover-card] .preview-close { display: none; }
     /* Quiet everything else while a card is open. */
-    .link-groups li { transition: opacity 200ms; }
-    .link-groups:has([aria-haspopup][aria-expanded='true']) li:not(:has([aria-expanded='true'])) { opacity: .78; }
+    /* Direct children only: an open card can hold a list of its own. */
+    .link-list > li { transition: opacity 200ms; }
+    .link-groups:has([aria-haspopup][aria-expanded='true']) .link-list > li:not(:has([aria-expanded='true'])) { opacity: .78; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .link-chip, .link-badge, .link-badge .link-icon, .link-groups li, .preview-open { transition: none; }
+    .link-chip, .link-badge, .link-badge .link-icon, .link-list > li, .preview-open { transition: none; }
     .link-chip:hover .link-badge { transform: none; }
 }
 
@@ -471,17 +484,18 @@ html {
     padding: 5px 0;
 }
 .profile-card-stats > div + div { border-top: 1px solid var(--preview-line); }
-.profile-card-stats dt { min-width: 0; color: var(--preview-muted); font-size: 11px; line-height: 1.5; }
+.profile-card-stats dt { min-width: 0; color: var(--preview-muted); font-size: 12px; line-height: 1.5; }
+/* One line height for numbers and words, so every row is as tall as the next. */
 .profile-card-stats dd {
     max-width: 65%;
     font-size: 18px;
     font-weight: 550;
-    line-height: 1.2;
+    line-height: 22px;
     letter-spacing: -.02em;
-    font-variant-numeric: tabular-nums;
     text-align: right;
     overflow-wrap: anywhere;
 }
+.profile-card-stats dd[data-numeric='true'] { font-variant-numeric: tabular-nums; }
 .profile-card-stats dd[data-numeric='false'] { font-size: 13px; letter-spacing: 0; }
 .profile-strava-summary {
     position: relative;
@@ -503,7 +517,7 @@ html {
     line-height: 1.6;
     text-align: center;
 }
-.profile-card-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 8px; padding: 7px 12px 0; color: var(--preview-muted); font-size: 10px; line-height: 1.4; }
+.profile-card-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 8px; padding: 7px 12px 0; color: var(--preview-muted); font-size: 11px; line-height: 1.4; }
 .profile-card-status i { display: inline-block; width: 4px; height: 4px; margin-right: 5px; border-radius: 50%; background: #26946d; vertical-align: middle; }
 .profile-qr {
     position: fixed;
@@ -526,6 +540,11 @@ html {
 }
 .game-film { padding: 0 10px; }
 .project-preview-ideas { --film-aspect: 4 / 3; }
+/* Films of light pages: a light backing, so no dark fringe shows at the corners,
+   a dark progress line, and a hairline edge where film and card are both white. */
+.project-preview-ideas, .project-preview-quod { --film-bg: #fff; --film-track: #0f172a14; --film-line: #0f172a80; --film-edge: #0f172a1a; }
+.dark .project-preview-ideas .preview-film > :is(img, video),
+.dark .project-preview-quod .preview-film > :is(img, video) { filter: brightness(.9); }
 .project-preview-royale { --film-aspect: 160 / 111; }
 .film-loading {
     display: grid;
@@ -542,10 +561,18 @@ html {
     position: relative;
     aspect-ratio: var(--film-aspect, 16 / 9);
     min-width: 0;
-    background: #0b1115;
+    background: var(--film-bg, #0b1115);
     border-radius: 10px;
     overflow: hidden;
     isolation: isolate;
+}
+.preview-film::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--film-edge, transparent);
+    pointer-events: none;
 }
 .preview-film > img,
 .preview-film > video {
@@ -567,7 +594,7 @@ html {
     left: 8px;
     padding: 3px 6px;
     border-radius: 4px;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 500;
     line-height: 1.4;
     color: #f1f5f9;
@@ -601,13 +628,13 @@ html {
     position: absolute;
     inset: auto 0 0;
     height: 1px;
-    background: #ffffff1f;
+    background: var(--film-track, #ffffff1f);
     pointer-events: none;
 }
 .film-progress span {
     display: block;
     height: 100%;
-    background: #ffffffb3;
+    background: var(--film-line, #ffffffb3);
     transform-origin: left;
 }
 .preview-video-gallery {
@@ -729,10 +756,10 @@ li[data-selected='true'] .video-thumbnail img { opacity: 1; }
 .review-inspector { min-width: 0; font-variant-numeric: tabular-nums; }
 .review-loading { min-height: 408px; }
 .review-move { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.review-move { min-height: 26px; font-size: 11px; }
+.review-move { min-height: 26px; font-size: 12px; }
 .review-score { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .review-move strong { font-weight: 600; }
-.review-move > span[data-quality] { flex-shrink: 0; font-size: 9px; font-weight: 500; line-height: 1.5; padding: 2px 6px; border-radius: 5px; color: #337451; background: #3374510d; }
+.review-move > span[data-quality] { flex-shrink: 0; font-size: 11px; font-weight: 500; line-height: 1.5; padding: 2px 6px; border-radius: 5px; color: #337451; background: #3374510d; }
 .review-move > span[data-quality='Mistake'], .review-move > span[data-quality='Blunder'] { color: #b64a40; background: #b64a400d; }
 .review-move > span[data-quality='Inaccuracy'], .review-move > span[data-quality='Slight loss'] { color: #916817; background: #9168170d; }
 .review-graph { position: relative; height: 44px; margin: 3px 0; border-radius: 5px; background: var(--preview-soft); }
@@ -750,15 +777,15 @@ li[data-selected='true'] .video-thumbnail img { opacity: 1; }
 .review-transport button:disabled { opacity: .25; cursor: default; }
 .review-transport .review-play { color: var(--preview-text); }
 .review-transport .review-play[data-playing="true"] { color: var(--preview-accent); }
-.review-transport > span { margin-left: auto; font-size: 10px; color: var(--preview-muted); font-variant-numeric: tabular-nums; }
+.review-transport > span { margin-left: auto; font-size: 11px; color: var(--preview-muted); font-variant-numeric: tabular-nums; }
 .review-lines { min-height: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .review-lines button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px 4px; min-height: 36px; padding: 4px 6px; border: 1px solid transparent; border-radius: 5px; text-align: left; font-size: 12px; transition: background-color 120ms, border-color 120ms; }
 .review-lines button strong { font-weight: 500; }
-.review-lines button span { font-size: 10px; color: var(--preview-muted); font-variant-numeric: tabular-nums; }
+.review-lines button span { font-size: 11px; color: var(--preview-muted); font-variant-numeric: tabular-nums; }
 .review-lines button[aria-pressed='true'] { background: color-mix(in srgb, var(--preview-accent) 8%, var(--preview-bg)); border-color: transparent; }
 .review-lines button[aria-pressed='true'] span { color: var(--preview-text); }
-.review-source { font-size: 10px; color: var(--preview-muted); margin-top: 6px; }
-.review-end { grid-column: 1 / -1; display: grid; place-items: center; min-height: 44px; font-size: 10px; color: var(--preview-muted); }
+.review-source { font-size: 11px; color: var(--preview-muted); margin-top: 6px; }
+.review-end { grid-column: 1 / -1; display: grid; place-items: center; min-height: 44px; font-size: 11px; color: var(--preview-muted); }
 .dark .review-move > span[data-quality] { color: #85caa7; background: #85caa710; }
 .dark .review-move > span[data-quality='Mistake'], .dark .review-move > span[data-quality='Blunder'] { color: #f19b91; background: #f19b9110; }
 .dark .review-move > span[data-quality='Inaccuracy'], .dark .review-move > span[data-quality='Slight loss'] { color: #e0bd72; background: #e0bd7210; }

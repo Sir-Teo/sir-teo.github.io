@@ -3,7 +3,7 @@
 //   1. bundles app/client/main.tsx with Preact, keeping the lazy parts lazy;
 //   2. puts the CSS and the icons inside the HTML, so first paint needs one request;
 //   3. removes the Next.js scripts and the build files nothing refers to any more.
-import { readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { rename, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { basename, resolve } from 'node:path'
 import { build } from 'esbuild'
 
@@ -52,6 +52,10 @@ async function lighten(file, interactive) {
             : tag
     )
     html = html.replace(/<link\b[^>]*rel="preload"[^>]*>/g, tag => (attribute(tag, 'as') === 'script' ? '' : tag))
+    // GitHub Pages picks the content type from the extension. Without one the link
+    // preview is sent as a plain binary file, which some apps refuse to show.
+    html = html.replaceAll('/opengraph-image?', '/opengraph-image.png?')
+
     // The avatar is worth preloading; the small icon beside a link is not.
     html = html.replace(/<link\b[^>]*rel="preload"[^>]*href="\/icons\/[^>]*>/g, '')
 
@@ -102,6 +106,8 @@ for (const id of ['links-root', 'theme-root'])
     if (!page.includes(`id="${id}"`)) throw new Error(`index.html has no #${id} to hydrate`)
 await lighten('index.html', true)
 await lighten('404.html', true)
+await rename(resolve(root, 'opengraph-image'), resolve(root, 'opengraph-image.png'))
+if (!(await readFile(resolve(root, 'index.html'), 'utf8')).includes('/opengraph-image.png?')) throw new Error('index.html has no link-preview image')
 
 // Generated a moment ago by `next build`, and no longer referenced by either page;
 // plus Finder's folder settings, which `next build` copies along with public/.
