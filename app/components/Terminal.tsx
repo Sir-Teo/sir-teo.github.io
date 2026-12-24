@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { profile, links } from '../data/profile'
+import { profile, links, projects } from '../data/profile'
+import { asciiMoon, daysUntilPhase, moonIllumination, moonPhase, moonPhaseName } from './moon'
 
 // A minimal in-browser terminal with a real command pipeline. It can't run
 // host-OS commands (static site, no backend, browser sandbox), but every command
@@ -24,6 +25,9 @@ type Dir = { [name: string]: Node }
 type Node = string | Dir
 const isDir = (n: Node | undefined): n is Dir => typeof n === 'object' && n !== null
 
+// Everything `open` can launch: profile links first, then projects.
+const launchable = [...links, ...projects]
+
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
 
 function buildFS(): Dir {
@@ -38,6 +42,8 @@ function buildFS(): Dir {
             : '(none)'
         social[`${slug(l.label)}.link`] = `${l.label}\n${dest}\n`
     }
+    const work: Dir = {}
+    for (const p of projects) work[`${slug(p.label)}.link`] = `${p.label}\n${p.meta ?? ''}\n${p.href}\n`
     // Derive contact details from the link data so this never drifts.
     const emailLink = links.find(l => l.label === 'Email')
     const email = emailLink?.href?.replace(/^mailto:/, '') ?? ''
@@ -49,6 +55,7 @@ function buildFS(): Dir {
             contactRows.length ? `${contactRows.join('\n')}\n\n` : ''
         }More links live in ./social — try: ls social\n`,
         'readme.md': `# ${profile.name}\n\nWelcome to the terminal. Type \`help\` for commands,\n\`ls\` to look around, or \`neofetch\` for system info.\n`,
+        projects: work,
         social,
     }
 }
@@ -533,13 +540,40 @@ function notFound(name: string, names: string[]): Line[] {
     return lines
 }
 
+// Bare URLs in output become real links.
+function renderText(text: string) {
+    return text.split(/(https?:\/\/[^\s)]+)/).map((part, i) =>
+        i % 2 ? (
+            <a
+                key={i}
+                href={part}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sky-300 underline decoration-sky-300/40 underline-offset-2 hover:decoration-sky-300"
+            >
+                {part}
+            </a>
+        ) : (
+            part
+        )
+    )
+}
+
+// Shown on first open, and one tap away for anyone without a keyboard.
+const WELCOME: Line[] = [
+    { text: `Hi, I'm ${profile.name}. This is a real little shell.`, tone: 'accent' },
+    { text: 'Tap a command below, or type `help`. Try `open chess`.', tone: 'dim' },
+]
+const QUICK_COMMANDS = ['help', 'projects', 'neofetch', 'python', 'moon', 'repos', 'clear']
+
 const HELP_GROUPS: Array<[string, string[]]> = [
     ['files', ['ls', 'cd', 'cat', 'pwd', 'tree', 'touch', 'mkdir', 'rm', 'nano']],
     ['system', ['neofetch', 'uname', 'whoami', 'date', 'theme']],
-    ['profile', ['links', 'open']],
+    ['profile', ['projects', 'links', 'open']],
     ['network', ['repos', 'ip']],
     ['compute', ['calc', 'python', 'hash', 'base64', 'uuid', 'rand']],
     ['text', ['echo', 'grep', 'wc', 'head', 'tail', 'sort', 'uniq', 'rev', 'cowsay', 'fortune']],
+    ['sky', ['moon', 'eclipse']],
     ['shell', ['help', 'man', 'history', 'clear', 'exit']],
 ]
 
@@ -569,7 +603,10 @@ const MAN: Record<string, string> = {
     neofetch: 'neofetch — real machine + browser info with a logo',
     theme: 'theme [light|dark] — read or switch the live site theme',
     links: 'links — list every profile link and its destination',
-    open: 'open <name> — open a profile link in a new tab (or copy a handle)',
+    projects: 'projects — list the things I have built',
+    open: 'open <name> — open a project or profile link in a new tab, e.g. open katrain',
+    moon: 'moon — tonight’s moon, computed from the date',
+    eclipse: 'eclipse — look up',
     repos: 'repos — fetch live public repositories from the GitHub API',
     ip: 'ip — look up your public IP address',
     calc: 'calc <expr> — evaluate arithmetic (+ - * / % ^, parens). e.g. calc (2+3)*4^2',
@@ -588,7 +625,7 @@ const MAN: Record<string, string> = {
 // ---- the component ------------------------------------------------------
 export default function Terminal({ open, onClose }: { open: boolean; onClose: () => void }) {
     const fs = useMemo(buildFS, [])
-    const [lines, setLines] = useState<Line[]>([])
+    const [lines, setLines] = useState<Line[]>(WELCOME)
     const [input, setInput] = useState('')
     const [cwd, setCwd] = useState<string[]>([])
     const [histIdx, setHistIdx] = useState(-1)
@@ -600,6 +637,7 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
     const editorRef = useRef<HTMLTextAreaElement>(null)
     const scrollRef = useRef<HTMLDivElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
+    const panelRef = useRef<HTMLDivElement>(null)
     const cwdRef = useRef<string[]>([])
     const historyRef = useRef<string[]>([])
     // Serialize pipelines so output always lands in submission order, even when a
@@ -630,11 +668,23 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
         if (el) el.scrollTop = el.scrollHeight
     }, [lines, open])
 
+    // The launcher sits at the foot of the page, so bring the panel into view once it has unfolded.
+    useEffect(() => {
+        if (!open) return
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        const timer = window.setTimeout(
+            () => panelRef.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }),
+            still ? 0 : 310
+        )
+        return () => window.clearTimeout(timer)
+    }, [open])
+
     // Focus the prompt when the panel opens, or the editor when it opens.
     useEffect(() => {
         if (!open) return
         if (editor) editorRef.current?.focus()
-        else inputRef.current?.focus()
+        // On touch, focusing would raise the keyboard over the panel; wait for a tap instead.
+        else if (window.matchMedia('(hover: hover)').matches) inputRef.current?.focus({ preventScroll: true })
     }, [open, editor])
 
     // Command registry. Closures capture live state via refs (cwd, history) and the
@@ -730,6 +780,33 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                 applyTheme(t)
                 return [{ text: `theme → ${t}`, tone: 'accent' }]
             },
+            projects: () => {
+                const w = Math.max(...projects.map(p => p.label.length))
+                const out: Line[] = [{ text: 'projects', tone: 'accent' }]
+                for (const p of projects) out.push({ text: `${p.label.padEnd(w + 2)}${p.meta ?? ''}` })
+                out.push({ text: '' }, { text: 'open <name> to launch, e.g. open katrain', tone: 'dim' })
+                return out
+            },
+            moon: () => {
+                const phase = moonPhase(new Date())
+                const full = Math.round(daysUntilPhase(phase, 0.5))
+                return [
+                    ...asciiMoon(phase).map((text): Line => ({ text, tone: 'accent' })),
+                    { text: '' },
+                    { text: `${moonPhaseName(phase)} · ${Math.round(moonIllumination(phase) * 100)}% lit` },
+                    {
+                        text:
+                            full === 0 ? 'full moon today' : `next full moon in ${full} ${full === 1 ? 'day' : 'days'}`,
+                        tone: 'dim',
+                    },
+                ]
+            },
+            eclipse: () => {
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                    return [{ text: 'eclipse: clouded out (your system asks for reduced motion)', tone: 'dim' }]
+                window.dispatchEvent(new Event('eclipse'))
+                return [{ text: 'look up…', tone: 'accent' }]
+            },
             links: () => {
                 const w = Math.max(...links.map(l => l.label.length))
                 const out: Line[] = [{ text: 'profile links', tone: 'accent' }]
@@ -741,12 +818,16 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                 return out
             },
             open: async args => {
-                const target = args[0]
-                if (!target) return [{ text: 'usage: open <name> — run `links` to see names', tone: 'err' }]
-                const link = links.find(
-                    l => slug(l.label) === slug(target) || l.label.toLowerCase() === target.toLowerCase()
-                )
-                if (!link) return [{ text: `open: no link named '${target}' — try \`links\``, tone: 'err' }]
+                const target = args.join(' ').replace(/\.link$/, '')
+                const key = slug(target)
+                if (!key) return [{ text: 'usage: open <name> — see `projects` or `links`', tone: 'err' }]
+                // Exact name first, then an unambiguous part of one: `open katrain`.
+                const partial = launchable.filter(l => slug(l.label).includes(key))
+                const link = launchable.find(l => slug(l.label) === key) ?? (partial.length === 1 ? partial[0] : null)
+                if (!link && partial.length)
+                    return [{ text: `open: which one? ${partial.map(l => slug(l.label)).join('  ')}`, tone: 'err' }]
+                if (!link)
+                    return [{ text: `open: nothing named '${target}' — try \`projects\` or \`links\``, tone: 'err' }]
                 if (link.href) {
                     window.open(link.href, '_blank', 'noopener,noreferrer')
                     return [{ text: `opening ${link.label} → ${link.href}`, tone: 'accent' }]
@@ -1164,9 +1245,12 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
         if (!last) return
         const afterPipe = input.split('|').pop() ?? input
         const isCmdPos = afterPipe.trimStart() === last
+        const command = afterPipe.trim().split(/\s+/)[0]
         let pool: string[]
-        if (isCmdPos) {
+        if (isCmdPos || command === 'man') {
             pool = commandNames
+        } else if (command === 'open') {
+            pool = launchable.map(l => slug(l.label))
         } else {
             // A trailing slash means "list this directory's contents" — the partial
             // is empty, so don't let resolvePath collapse the slash away.
@@ -1182,6 +1266,15 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
             tokens[tokens.length - 1] = matches[0]
             setInput(tokens.join(''))
         } else if (matches.length > 1) {
+            // Fill in as much as the matches share, then list them.
+            let shared = matches[0]
+            for (const m of matches)
+                while (!m.toLowerCase().startsWith(shared.toLowerCase())) shared = shared.slice(0, -1)
+            if (shared.length > last.length) {
+                tokens[tokens.length - 1] = shared
+                setInput(tokens.join(''))
+                return
+            }
             setLines(l => [
                 ...l,
                 { prompt: promptStr, text: input, tone: 'cmd' },
@@ -1217,6 +1310,9 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
             e.preventDefault()
             if (repl) setInput(input + '    ') // indent inside the Python REPL
             else complete()
+        } else if (e.key === 'Escape') {
+            e.preventDefault()
+            onClose()
         } else if (e.key === 'l' && e.ctrlKey) {
             e.preventDefault()
             setLines([])
@@ -1232,7 +1328,7 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
         out: 'text-slate-200',
         cmd: 'text-slate-100',
         err: 'text-rose-400',
-        dim: 'text-slate-500',
+        dim: 'text-slate-400',
         accent: 'text-emerald-400',
     }
 
@@ -1240,19 +1336,21 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
     // transition actually runs (returning null would make `transition-all` dead).
     return (
         <div
+            ref={panelRef}
             aria-hidden={!open}
+            inert={!open}
             className={`grid transition-all duration-300 ease-out motion-reduce:transition-none ${
-                open ? 'mt-3 grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0'
+                open ? 'mt-3 scroll-mb-4 grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0'
             }`}
         >
             <div className="min-h-0 overflow-hidden">
-                <div className="relative rounded-xl bg-slate-900 ring-1 ring-slate-800 dark:bg-black">
+                <div className="terminal-panel">
                     <button
                         type="button"
                         onClick={onClose}
                         aria-label="Close terminal panel"
                         tabIndex={open ? 0 : -1}
-                        className="absolute right-2 top-2 z-10 grid h-6 w-6 place-items-center rounded text-slate-600 transition hover:text-slate-300"
+                        className="terminal-close"
                     >
                         <svg
                             viewBox="0 0 24 24"
@@ -1266,12 +1364,12 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                             <path d="M6 6l12 12M18 6 6 18" />
                         </svg>
                     </button>
+                    <div className="terminal-bar" aria-hidden="true">
+                        {editor ? `nano · ${editor.file}` : repl ? 'python' : `teosh · ${pathStr}`}
+                    </div>
                     {editor ? (
                         /* nano-style editor */
                         <div className="flex h-[clamp(180px,50vh,340px)] flex-col font-mono text-[16px] sm:text-[13px]">
-                            <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2 pr-9 text-emerald-400">
-                                <span className="truncate">nano · {editor.file}</span>
-                            </div>
                             <textarea
                                 key={editor.file}
                                 ref={editorRef}
@@ -1312,7 +1410,7 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                                 >
                                     Exit
                                 </button>
-                                <span className="ml-auto hidden text-[12px] text-slate-600 sm:inline">
+                                <span className="ml-auto hidden text-[12px] text-slate-400 sm:inline">
                                     ^S save · ^↵ run · esc exit · tab indent
                                 </span>
                             </div>
@@ -1324,7 +1422,7 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                             onClick={() => {
                                 if (!window.getSelection()?.toString()) inputRef.current?.focus()
                             }}
-                            className="h-[clamp(180px,50vh,340px)] overflow-y-auto px-3.5 py-3 pr-9 font-mono text-[16px] leading-relaxed sm:text-[13px]"
+                            className="h-[clamp(180px,50vh,340px)] overflow-y-auto px-3.5 py-3 font-mono text-[13px] leading-relaxed"
                         >
                             {lines.map((line, i) => (
                                 <div
@@ -1332,11 +1430,11 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                                     className={`whitespace-pre-wrap break-words ${toneClass[line.tone ?? 'out']}`}
                                 >
                                     {line.prompt && <span className="text-emerald-400">{line.prompt} </span>}
-                                    {line.text}
+                                    {renderText(line.text)}
                                 </div>
                             ))}
                             {/* prompt line */}
-                            <div className="flex">
+                            <div className="flex items-baseline">
                                 <span className="shrink-0 text-emerald-400">{livePrompt}&nbsp;</span>
                                 <input
                                     ref={inputRef}
@@ -1350,9 +1448,18 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                                     enterKeyHint="go"
                                     aria-label="Terminal input"
                                     tabIndex={open ? 0 : -1}
-                                    className="w-full flex-1 bg-transparent text-slate-100 caret-emerald-400 outline-none"
+                                    className="w-full min-w-0 flex-1 bg-transparent text-[16px] text-slate-100 sm:text-[13px] caret-emerald-400 outline-none"
                                 />
                             </div>
+                        </div>
+                    )}
+                    {!editor && !repl && (
+                        <div className="terminal-quick" role="group" aria-label="Quick commands">
+                            {QUICK_COMMANDS.map(command => (
+                                <button key={command} type="button" onClick={() => run(command)}>
+                                    {command}
+                                </button>
+                            ))}
                         </div>
                     )}
                 </div>

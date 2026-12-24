@@ -40,3 +40,31 @@ export function litMoonPath(phase: number, cx: number, cy: number, r: number): s
     const bottom = `${cx} ${cy + r}`
     return `M${top} A${r} ${r} 0 0 ${limbSweep} ${bottom} A${rx} ${r} 0 0 ${termSweep} ${top} Z`
 }
+
+// Fraction of the disc that is sunlit, 0 (new) to 1 (full).
+export function moonIllumination(phase: number): number {
+    return (1 - Math.cos(2 * Math.PI * phase)) / 2
+}
+
+// Days from `phase` until the next occurrence of `target`.
+export function daysUntilPhase(phase: number, target: number): number {
+    return ((((target - phase) % 1) + 1) % 1) * SYNODIC_DAYS
+}
+
+// The same moon as the icon, in characters: # lit, . in shadow. Cells are about
+// twice as tall as wide, so the grid is about twice as wide as tall.
+export function asciiMoon(phase: number, rows = 9): string[] {
+    const w = Math.cos(2 * Math.PI * phase)
+    const waxing = phase < 0.5
+    return Array.from({ length: rows }, (_, row) => {
+        const y = ((row + 0.5) / rows) * 2 - 1
+        const edge = Math.sqrt(1 - y * y)
+        let line = ''
+        for (let col = 0; col < rows * 2; col++) {
+            const x = ((col + 0.5) / (rows * 2)) * 2 - 1
+            if (Math.abs(x) > edge) line += ' '
+            else line += (waxing ? x > w * edge : x < -w * edge) ? '#' : '.'
+        }
+        return line.trimEnd()
+    })
+}

@@ -9,14 +9,15 @@ import { litMoonPath, moonPhase, moonPhaseName } from './moon'
 // Two easter eggs live here:
 //  - The moon icon shows the actual current lunar phase (see moon.ts).
 //  - Toggling rapidly triggers a brief solar eclipse: the moon slides across
-//    the sun while the page dips through totality, then everything settles on
-//    whatever theme the last click chose. Purely transient — nothing persists.
+//    the sun in a darkened, starry sky, then everything settles on whatever
+//    theme the last click chose. Purely transient — nothing persists. The
+//    terminal's `eclipse` command fires the same event.
 type Theme = 'light' | 'dark'
 const LABELS: Record<Theme, string> = { light: 'Light', dark: 'Dark' }
 
 const ECLIPSE_CLICKS = 5
 const ECLIPSE_WINDOW_MS = 2000
-const ECLIPSE_DURATION_MS = 2600
+const ECLIPSE_DURATION_MS = 5000 // keep in step with --eclipse in globals.css
 
 function readTheme(): Theme {
     return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
@@ -41,8 +42,22 @@ export default function ThemeToggle() {
     useEffect(() => {
         setTheme(readTheme())
         setPhase(moonPhase(new Date()))
-        return () => clearTimeout(timerRef.current)
+        // The terminal can switch themes too, so follow the class rather than our own clicks.
+        const observer = new MutationObserver(() => setTheme(readTheme()))
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+        window.addEventListener('eclipse', startEclipse)
+        return () => {
+            observer.disconnect()
+            window.removeEventListener('eclipse', startEclipse)
+            clearTimeout(timerRef.current)
+        }
     }, [])
+
+    const startEclipse = () => {
+        clearTimeout(timerRef.current)
+        setEclipsing(true)
+        timerRef.current = setTimeout(() => setEclipsing(false), ECLIPSE_DURATION_MS)
+    }
 
     const cycle = () => {
         if (eclipsing) return
@@ -55,8 +70,7 @@ export default function ThemeToggle() {
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         if (clicksRef.current.length >= ECLIPSE_CLICKS && !reducedMotion) {
             clicksRef.current = []
-            setEclipsing(true)
-            timerRef.current = setTimeout(() => setEclipsing(false), ECLIPSE_DURATION_MS)
+            startEclipse()
         }
     }
 
@@ -67,17 +81,26 @@ export default function ThemeToggle() {
 
     return (
         <>
-            {eclipsing && <div aria-hidden className="eclipse-overlay fixed inset-0 z-40" />}
+            {eclipsing && (
+                <div aria-hidden className="eclipse-overlay fixed inset-0 z-[60]">
+                    <div className="eclipse-stars" />
+                    <div className="eclipse-sky">
+                        <span className="eclipse-halo" />
+                        <span className="eclipse-sun" />
+                        <span className="eclipse-disc" />
+                        <span className="eclipse-diamond" />
+                    </div>
+                    <p>totality</p>
+                </div>
+            )}
             <button
                 type="button"
                 onClick={cycle}
                 aria-label={`Theme: ${LABELS[theme]}. Click to switch.`}
                 title={title}
-                className={`fixed right-4 top-4 z-50 grid h-9 w-9 place-items-center rounded-full bg-white/70 ring-1 ring-slate-200 backdrop-blur transition hover:ring-slate-300 dark:bg-slate-800/70 dark:ring-slate-700 dark:hover:ring-slate-600 ${
-                    eclipsing ? 'shadow-[0_0_28px_6px_rgba(129,140,248,0.45)]' : ''
-                }`}
+                className="theme-toggle"
             >
-                {eclipsing ? <EclipseIcon /> : theme === 'dark' ? <MoonIcon phase={phase} /> : <SunIcon />}
+                {theme === 'dark' ? <MoonIcon phase={phase} /> : <SunIcon />}
             </button>
         </>
     )
@@ -134,23 +157,6 @@ function MoonIcon({ phase }: { phase: number }) {
             <path d={litMoonPath(phase, 12, 12, 8)} fill="url(#theme-toggle-moon-grad)" />
             <circle cx="9.5" cy="10" r="1.3" fill="#1e293b" fillOpacity="0.18" />
             <circle cx="14" cy="14.5" r="0.9" fill="#1e293b" fillOpacity="0.18" />
-        </svg>
-    )
-}
-
-function EclipseIcon() {
-    return (
-        <svg viewBox="0 0 24 24" role="img" aria-hidden className="h-5 w-5 overflow-visible">
-            <defs>
-                <radialGradient id="theme-toggle-eclipse-core" cx="50%" cy="45%" r="60%">
-                    <stop offset="0%" stopColor="#fde68a" />
-                    <stop offset="100%" stopColor="#f59e0b" />
-                </radialGradient>
-            </defs>
-            <SunRays />
-            <circle cx="12" cy="12" r="4.6" fill="url(#theme-toggle-eclipse-core)" />
-            <circle className="eclipse-corona" cx="12" cy="12" r="5.6" fill="none" stroke="#c7d2fe" strokeWidth="1.5" />
-            <circle className="eclipse-moon" cx="12" cy="12" r="5" fill="#1e1b4b" />
         </svg>
     )
 }

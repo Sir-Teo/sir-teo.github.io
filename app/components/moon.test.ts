@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { litMoonPath, moonPhase, moonPhaseName } from './moon'
+import { asciiMoon, daysUntilPhase, litMoonPath, moonIllumination, moonPhase, moonPhaseName } from './moon'
 
 describe('moonPhase', () => {
     it('is ~0 at the epoch new moon', () => {
@@ -50,5 +50,26 @@ describe('litMoonPath', () => {
     it('lights the right limb when waxing and the left when waning', () => {
         expect(litMoonPath(0.1, 12, 12, 8)).toContain('A8 8 0 0 1 12 20') // right semicircle
         expect(litMoonPath(0.9, 12, 12, 8)).toContain('A8 8 0 0 0 12 20') // left semicircle
+    })
+})
+
+describe('terminal moon', () => {
+    const count = (phase: number, c: string) => asciiMoon(phase).join('').split(c).length - 1
+
+    it('is dark when new and fully lit when full', () => {
+        expect(count(0, '#')).toBe(0)
+        expect(count(0.5, '.')).toBe(0)
+        expect(moonIllumination(0)).toBeCloseTo(0)
+        expect(moonIllumination(0.5)).toBeCloseTo(1)
+    })
+
+    it('lights the right side when waxing and the left when waning', () => {
+        expect(asciiMoon(0.25)[4]).toMatch(/^\.+#+$/)
+        expect(asciiMoon(0.75)[4]).toMatch(/^#+\.+$/)
+    })
+
+    it('counts forward to the next full moon', () => {
+        expect(daysUntilPhase(0.25, 0.5)).toBeCloseTo(29.53 / 4, 1)
+        expect(daysUntilPhase(0.75, 0.5)).toBeCloseTo((29.53 * 3) / 4, 1)
     })
 })

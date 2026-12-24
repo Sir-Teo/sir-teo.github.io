@@ -62,6 +62,23 @@ export default function Links() {
     const termChipRef = useRef<HTMLButtonElement>(null)
     const canHover = useCanHover()
 
+    const openTerm = () => {
+        setActiveCard(null)
+        setTermLoaded(true)
+        setTermOpen(true)
+    }
+    // "/" opens the terminal from anywhere except a field that is being typed in.
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
+            if ((event.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]')) return
+            event.preventDefault()
+            openTerm()
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+    }, [])
+
     // Return focus to the launcher when the panel closes (keyboard accessibility).
     const closeTerm = () => {
         setTermOpen(false)
@@ -98,11 +115,7 @@ export default function Links() {
                     <TerminalChip
                         ref={termChipRef}
                         active={termOpen}
-                        onClick={() => {
-                            setActiveCard(null)
-                            setTermLoaded(true)
-                            setTermOpen(o => !o)
-                        }}
+                        onClick={() => (termOpen ? setTermOpen(false) : openTerm())}
                     />
                 </div>
             </div>
@@ -122,6 +135,7 @@ const TerminalChip = forwardRef<HTMLButtonElement, { active: boolean; onClick: (
             onClick={onClick}
             aria-expanded={active}
             aria-label={active ? 'Close terminal' : 'Open terminal'}
+            aria-keyshortcuts="/"
             title="Toggle interactive terminal"
             className={`link-chip ${FOCUS_RING}`}
         >
@@ -139,6 +153,7 @@ const TerminalChip = forwardRef<HTMLButtonElement, { active: boolean; onClick: (
                 </svg>
             </span>
             <span>Terminal</span>
+            <kbd className="terminal-key">/</kbd>
         </button>
     )
 })

@@ -8,71 +8,199 @@ html {
 }
 
 /* ── Theme-toggle eclipse easter egg ─────────────────────────────────────────
-   Rapid toggling triggers ~2.6s of "totality": a page-dimming overlay, a moon
-   disc sliding across the sun icon, and a corona ring at mid-pass. Everything
-   removes itself; no theme state involved. */
+   Rapid toggling (or `eclipse` in the terminal) darkens the page for five
+   seconds: stars come out, the moon crosses the sun, the corona shows at
+   totality and a "diamond" of light breaks out as it ends. Everything removes
+   itself; no theme state involved. JS skips it under reduced motion. */
 .eclipse-overlay {
+    --eclipse: 5s;
+    --night: #070818;
+    overflow: hidden;
     pointer-events: none;
-    background: radial-gradient(circle at calc(100% - 2.1rem) 2.1rem, rgba(129, 140, 248, 0.3) 0, transparent 14rem),
-        radial-gradient(circle at 50% 40%, #1e1b4b 0%, #0b0a1f 100%);
+    background: radial-gradient(circle at 50% 42%, #1c1a44 0, var(--night) 65%);
     opacity: 0;
-    animation: eclipse-dim 2.6s ease-in-out forwards;
+    animation: eclipse-dim var(--eclipse) ease-in-out forwards;
 }
-
-.eclipse-moon {
-    animation: eclipse-pass 2.6s ease-in-out forwards;
-}
-
-.eclipse-corona {
+.eclipse-stars {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(1.2px 1.2px at 24px 38px, #fff, transparent),
+        radial-gradient(1px 1px at 96px 122px, #c7d2fe, transparent),
+        radial-gradient(1.6px 1.6px at 168px 64px, #fff, transparent),
+        radial-gradient(1px 1px at 212px 178px, #fde68a, transparent),
+        radial-gradient(1.2px 1.2px at 58px 204px, #e0e7ff, transparent);
+    background-size: 241px 227px, 173px 311px, 389px 283px, 331px 419px, 277px 193px;
     opacity: 0;
-    animation: eclipse-corona 2.6s ease-in-out forwards;
+    animation: eclipse-totality var(--eclipse) ease-in-out forwards;
 }
-
+.eclipse-sky {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    width: clamp(120px, 22vmin, 220px);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+}
+.eclipse-sky span { position: absolute; inset: 0; border-radius: 50%; }
+.eclipse-sun {
+    background: radial-gradient(circle, #fff7d6, #fcd34d 55%, #f59e0b);
+    box-shadow: 0 0 60px 12px #f59e0b80;
+    animation: eclipse-sun var(--eclipse) ease-in-out forwards;
+}
+.eclipse-sky .eclipse-halo {
+    inset: -75%;
+    background: radial-gradient(circle, #fff 0 30%, #e0e7ffcc 31.5%, #a5b4fc66 36%, #818cf826 46%, transparent 62%);
+    opacity: 0;
+    animation: eclipse-totality var(--eclipse) ease-in-out forwards;
+}
+.eclipse-sky .eclipse-disc {
+    inset: -2%;
+    background: var(--night);
+    animation: eclipse-pass var(--eclipse) forwards;
+}
+.eclipse-sky .eclipse-diamond {
+    inset: 10% auto auto 83%;
+    width: 7%;
+    height: 7%;
+    background: #fff;
+    box-shadow: 0 0 18px 8px #fff, 0 0 60px 24px #c7d2fe99;
+    opacity: 0;
+    animation: eclipse-diamond var(--eclipse) ease-out forwards;
+}
+.eclipse-overlay p {
+    position: absolute;
+    top: calc(42% + clamp(130px, 25vmin, 250px));
+    width: 100%;
+    color: #c7d2fe;
+    font-size: 11px;
+    letter-spacing: .4em;
+    text-align: center;
+    text-indent: .4em;
+    text-transform: uppercase;
+    opacity: 0;
+    animation: eclipse-totality var(--eclipse) ease-in-out forwards;
+}
 @keyframes eclipse-dim {
-    0% {
-        opacity: 0;
-    }
-    40%,
-    60% {
-        opacity: 0.92;
-    }
-    100% {
-        opacity: 0;
-    }
+    0%, 100% { opacity: 0; }
+    12%, 86% { opacity: 1; }
 }
-
 @keyframes eclipse-pass {
-    from {
-        transform: translateX(-16px);
-    }
-    to {
-        transform: translateX(16px);
-    }
+    0% { transform: translate(-125%, 22%); animation-timing-function: cubic-bezier(.3, .1, .4, 1); }
+    42%, 62% { transform: none; animation-timing-function: cubic-bezier(.6, 0, .7, .9); }
+    100% { transform: translate(125%, -22%); }
 }
-
-@keyframes eclipse-corona {
-    0%,
-    30%,
-    70%,
-    100% {
-        opacity: 0;
-    }
-    45%,
-    55% {
-        opacity: 1;
-    }
+@keyframes eclipse-totality {
+    0%, 36%, 68%, 100% { opacity: 0; }
+    45%, 60% { opacity: 1; }
 }
-
-/* JS already skips the egg under reduced motion; this is belt and suspenders. */
+@keyframes eclipse-sun {
+    0%, 36%, 68%, 100% { opacity: 1; }
+    45%, 60% { opacity: 0; }
+}
+@keyframes eclipse-diamond {
+    0%, 58% { opacity: 0; transform: scale(.2); }
+    63% { opacity: 1; transform: none; }
+    72%, 100% { opacity: 0; transform: scale(.4); }
+}
 @media (prefers-reduced-motion: reduce) {
-    .eclipse-overlay {
-        display: none;
-    }
-    .eclipse-moon,
-    .eclipse-corona {
-        animation: none;
-    }
+    .eclipse-overlay { display: none; }
 }
+
+.theme-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffffb3;
+    backdrop-filter: blur(8px);
+    transition: border-color 150ms, transform 150ms;
+}
+.dark .theme-toggle { border-color: #273449; background: #111a2bcc; }
+.theme-toggle:hover { border-color: #f59e0b99; }
+.dark .theme-toggle:hover { border-color: #818cf899; }
+.theme-toggle:active { transform: scale(.94); }
+.theme-toggle:focus-visible { outline: 2px solid #94a3b8; outline-offset: 2px; }
+.theme-toggle svg { animation: sky-rise 320ms cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes sky-rise {
+    from { opacity: 0; transform: translateY(9px) rotate(-35deg); }
+}
+@media (pointer: coarse) {
+    /* Scrolls away with the page: fixed, it would cover the right-hand links. */
+    .theme-toggle { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .theme-toggle, .theme-toggle svg { animation: none; transition: none; }
+}
+
+/* ── Terminal panel ───────────────────────────────────────────────────────── */
+.terminal-panel {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #1e293b;
+    border-radius: 14px;
+    background: #0f172a;
+}
+.dark .terminal-panel { border-color: #273449; background: #0a0f1c; }
+.terminal-bar {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 48px 0 14px;
+    border-bottom: 1px solid #1e293b;
+    color: #94a3b8;
+    font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+}
+.terminal-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 40px;
+    color: #94a3b8;
+}
+.terminal-close:hover { color: #f1f5f9; }
+.terminal-quick {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 9px 12px;
+    border-top: 1px solid #1e293b;
+    scrollbar-width: none;
+}
+.terminal-quick button {
+    flex-shrink: 0;
+    min-height: 30px;
+    padding: 0 11px;
+    border-radius: 8px;
+    color: #cbd5e1;
+    background: #1e293b;
+    font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    transition: color 150ms, background-color 150ms;
+}
+.terminal-quick button:hover { color: #0f172a; background: #34d399; }
+.terminal-quick button:focus-visible, .terminal-close:focus-visible { outline: 2px solid #34d399; outline-offset: -2px; }
+@media (pointer: coarse) {
+    .terminal-quick button { min-height: 40px; padding: 0 14px; font-size: 13px; }
+}
+.terminal-key {
+    display: none;
+    padding: 1px 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    color: #64748b;
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.dark .terminal-key { border-color: #334155; color: #94a3b8; }
+@media (hover: hover) { .terminal-key { display: inline-block; } }
 
 /* Brand-colored link icons (CSS mask filled with each link's --ic color).
    In dark mode, near-black brand colors fall back to a lighter --icd. */
