@@ -16,7 +16,7 @@ import {
 } from 'react'
 import dynamic from 'next/dynamic'
 import QRCodePopover from './QRCodePopover'
-import IconMask from './LinkIcon'
+import IconMask, { LockIcon } from './LinkIcon'
 import { categories, links, projects, type LinkItem } from '../data/profile'
 
 const allLinks = [...links, ...projects]
@@ -167,6 +167,12 @@ function ChipInner({ link }: { link: LinkItem }) {
                 <IconMask link={link} className={link.iconStyle === 'original' ? 'h-full w-full' : 'h-5 w-5'} />
             </span>
             <span>{link.label}</span>
+            {link.status && (
+                <span className="link-status">
+                    <LockIcon />
+                    <span className="sr-only">{link.status}</span>
+                </span>
+            )}
         </span>
     )
 }

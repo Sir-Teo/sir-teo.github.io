@@ -324,14 +324,25 @@ html {
     .link-chip:hover .link-badge { transform: none; }
 }
 
+/* A quiet lock after the name. On phones it moves to the button's far edge. */
+.link-status { display: inline-flex; margin-left: -3px; color: #64748b; }
+.dark .link-status { color: #94a3b8; }
+
 /* Phones: an even two-column grid, so names line up and every target is wide.
    Larger screens: natural-width buttons that wrap. */
-.link-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .text-pretty { text-wrap: pretty; }
+/* Inline boxes rather than flex, because only inline content can be balanced:
+   six buttons wrap as 3 + 3, never as 5 with one left over. */
+@media (min-width: 640px) {
+    .link-list { margin: 0 -8px -8px 0; text-wrap: balance; }
+    .link-list > li { display: inline-block; margin: 0 8px 8px 0; vertical-align: top; text-wrap: wrap; }
+}
 @media (max-width: 639px) {
-    .link-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .text-pretty { text-wrap: balance; }
+    .link-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .link-list > li > div, .link-list > li > div > a, .link-list > li > div > button { display: flex; width: 100%; }
     .link-list .link-chip { width: 100%; padding-right: 8px; }
+    .link-list .link-status { margin-left: auto; margin-right: 4px; }
 }
 @media (max-width: 389px) {
     .link-list .link-chip { gap: 7px; font-size: 13px; }
@@ -388,10 +399,12 @@ html {
 .preview-heading p {
     overflow: hidden;
     color: var(--preview-muted);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     font-size: 11.5px;
     line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-wrap: balance;
 }
 .preview-open {
     display: inline-flex;
@@ -408,7 +421,17 @@ html {
 }
 .preview-open svg { width: 12px; height: 12px; stroke-width: 1.8; }
 .preview-open:hover { color: var(--preview-bg); background: var(--preview-text); }
-.preview-status { padding: 3px 9px; border: 1px solid var(--preview-line); border-radius: 999px; color: var(--preview-muted); font-size: 11px; line-height: 1.4; }
+/* Sits where Open would, at the same height, but flat: it is a label, not a button. */
+.preview-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 0 4px;
+    color: var(--preview-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
 .preview-actions { display: flex; align-items: center; flex-shrink: 0; }
 .preview-icon-action {
     display: inline-grid;
@@ -428,6 +451,8 @@ html {
 
 /* Stats keep their labels and values; identity and actions fit on one line. */
 .profile-card { --preview-accent-light: #52667c; --preview-accent-dark: #bdcde0; }
+/* A card that is only its header: even padding all round. */
+.profile-card-bare { padding-bottom: 0; }
 .profile-card-meta {
     padding: 0 12px 2px;
     color: var(--preview-muted);

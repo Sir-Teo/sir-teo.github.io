@@ -48,7 +48,8 @@ unedited and only the typing is paced. It uses the shared player, 640 × 360 H.2
 at 24 fps, CRF 25, with the same 250 KiB / 50 KiB build caps as FinOS. The card
 opens the GitHub repository because the hosted copy lacks its WebAssembly file.
 
-StatsEye has no public page, so its card shows a `status` label and no link.
+StatsEye has no public page, so its pill carries a lock
+and its card shows a `status` label in place of Open.
 
 ## Game films
 

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { LinkItem } from '../data/profile'
-import IconMask from './LinkIcon'
+import IconMask, { LockIcon } from './LinkIcon'
 
 export function ExternalArrow() {
     return (
@@ -59,7 +59,12 @@ export function PreviewHeader({
                             <ExternalArrow />
                         </a>
                     ) : (
-                        link.status && <span className="preview-status">{link.status}</span>
+                        link.status && (
+                            <span className="preview-status">
+                                <LockIcon />
+                                {link.status}
+                            </span>
+                        )
                     ))}
                 {children}
             </div>

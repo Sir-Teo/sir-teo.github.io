@@ -34,6 +34,7 @@ export default function StatCard({
     const [position, setPosition] = useState<TooltipPosition | null>(null)
     const { stats: refreshedStats, freshness, checkedAt, current, unavailable } = useProfileStats(link.statsId)
     const stats = refreshedStats ?? link.stats
+    const headerOnly = !link.handle && !link.stravaSummary && !stats?.length
 
     useLayoutEffect(() => {
         let frame: number | null = null
@@ -54,16 +55,30 @@ export default function StatCard({
             const top = opensAbove
                 ? preferredTop
                 : Math.min(triggerRect.bottom, window.innerHeight - cardHeight - margin)
-            const centeredLeft = triggerRect.left + triggerRect.width / 2 - cardWidth / 2
+            // In a short window a tall card may fit neither above nor below. Open it
+            // beside its button then, so it never covers what it belongs to.
+            const gap = 8
+            const roomRight = triggerRect.right + gap + cardWidth <= window.innerWidth - margin
+            const roomLeft = triggerRect.left - gap - cardWidth >= margin
+            const beside =
+                !opensAbove && triggerRect.bottom + cardHeight > window.innerHeight - margin && (roomRight || roomLeft)
+            const centeredLeft = beside
+                ? roomRight
+                    ? triggerRect.right + gap
+                    : triggerRect.left - gap - cardWidth
+                : triggerRect.left + triggerRect.width / 2 - cardWidth / 2
             const left = Math.min(Math.max(centeredLeft, margin), window.innerWidth - cardWidth - margin)
 
             // Keep every control reachable near the viewport edges.
+            const clampedTop = Math.max(margin, Math.min(top, window.innerHeight - cardHeight - margin))
             const next = {
                 left,
-                top: Math.max(margin, Math.min(top, window.innerHeight - cardHeight - margin)),
-                origin: `${Math.round(triggerRect.left + triggerRect.width / 2 - left)}px ${
-                    opensAbove ? '100%' : '0%'
-                }`,
+                top: clampedTop,
+                origin: beside
+                    ? `${roomRight ? '0%' : '100%'} ${Math.round(
+                          triggerRect.top + triggerRect.height / 2 - clampedTop
+                      )}px`
+                    : `${Math.round(triggerRect.left + triggerRect.width / 2 - left)}px ${opensAbove ? '100%' : '0%'}`,
             }
             setPosition(current =>
                 current?.left === next.left && current.top === next.top && current.origin === next.origin
@@ -124,7 +139,7 @@ export default function StatCard({
             {link.preview ? (
                 <ProjectPreview link={link} onClose={onClose} />
             ) : (
-                <div className="project-preview profile-card">
+                <div className={`project-preview profile-card ${headerOnly ? 'profile-card-bare' : ''}`}>
                     <PreviewHeader
                         link={link}
                         action={

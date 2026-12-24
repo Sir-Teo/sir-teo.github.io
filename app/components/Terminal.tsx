@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { profile, links, projects } from '../data/profile'
+import { categories, profile, links, projects } from '../data/profile'
 import { asciiMoon, daysUntilPhase, moonIllumination, moonPhase, moonPhaseName } from './moon'
 import { splitSteps, suggest, wrapWords } from './shell'
 import Snake from './Snake'
@@ -858,14 +858,23 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
             },
             projects: () => {
                 const w = Math.max(...projects.map(p => p.label.length))
-                const out: Line[] = [{ text: 'projects', tone: 'accent' }]
-                for (const p of projects)
-                    out.push(
-                        withParts([
-                            [p.label, `open ${slug(p.label)}`],
-                            `${' '.repeat(w + 2 - p.label.length)}${p.meta ?? ''}`,
-                        ])
-                    )
+                const out: Line[] = []
+                // Same groups, in the same order, as the page.
+                for (const category of categories) {
+                    const group = projects.filter(p => p.category === category)
+                    if (!group.length) continue
+                    if (out.length) out.push({ text: '' })
+                    out.push({ text: category.toLowerCase(), tone: 'accent' })
+                    for (const p of group)
+                        out.push(
+                            withParts([
+                                [p.label, `open ${slug(p.label)}`],
+                                `${' '.repeat(w + 2 - p.label.length)}${p.meta ?? ''}${
+                                    p.status ? ` (${p.status.toLowerCase()})` : ''
+                                }`,
+                            ])
+                        )
+                }
                 out.push({ text: '' }, { text: 'open <name> to launch, e.g. open katrain', tone: 'dim' })
                 return out
             },
@@ -1602,7 +1611,9 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                             {lines.map((line, i) => (
                                 <div
                                     key={i}
-                                    className={`whitespace-pre-wrap break-words ${toneClass[line.tone ?? 'out']}`}
+                                    className={`min-h-[1.625em] whitespace-pre-wrap break-words ${
+                                        toneClass[line.tone ?? 'out']
+                                    }`}
                                 >
                                     {line.prompt && <span className="text-emerald-400">{line.prompt} </span>}
                                     {line.parts ? line.parts.map(renderPart) : renderText(line.text)}

@@ -70,7 +70,7 @@ The embed controls its own freshness and light appearance; an always-visible pro
 link remains available if it is blocked. Update `stravaSummary` in `app/data/profile.ts`
 if the public embed URL changes.
 
-The Projects section uses the same pills as profile links. Edit the `projects` array
+The Projects and Games sections use the same pills as profile links. Edit the `projects` array
 in `app/data/profile.ts` to change each introduction, feature tags and destination.
 Previews open on hover or keyboard focus; on touch, tap once to preview and again
 to visit. Escape or tapping outside dismisses the preview.

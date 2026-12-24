@@ -5,7 +5,7 @@ import snapshots from './stats.json'
 
 // The few buckets the chips are grouped into on the homepage. Order here is the
 // order the sections render in.
-export const categories = ['Work & Research', 'Play & Hobbies', 'Photography', 'Projects'] as const
+export const categories = ['Projects', 'Games', 'Work & Research', 'Play & Photography'] as const
 export type LinkCategory = (typeof categories)[number]
 
 // A single metric shown in a chip's hover/focus card (e.g. { label: 'Streak', value: '794 days' }).
@@ -17,7 +17,7 @@ export const statsSnapshots: Record<StatsId, StatsSnapshot> = snapshots
 export type LinkItem = {
     label: string
     href?: string // omit/empty to hide the link, unless `status` says why there is none
-    status?: string // shown in the card in place of the Open button, e.g. 'Private'
+    status?: 'Private' // a lock on the button, and a label in the card in place of Open
     icon: string // local icon asset, tinted through a mask unless iconStyle is original
     iconStyle?: 'original' // preserve a brand asset's own colors
     color: string // brand color for the icon
@@ -67,7 +67,7 @@ export const profile = {
     jobTitle: 'Data Scientist',
     location: 'Greater Boston',
     tagline:
-        'I am Teo Zeng. I like traveling, running, any sports with an emphasis on basketball, researching, and playing video games.',
+        'Data scientist in Greater Boston. I build forecasting tools, math software and browser games. Off the clock: basketball, running, travel and video games.',
     avatar: '/user/shifu.webp',
     // Attribution for the avatar image (shown on hover).
     avatarCredit: 'Master Shifu — Kung Fu Panda © DreamWorks Animation',
@@ -139,13 +139,13 @@ export const links: LinkItem[] = [
         stats: statsSnapshots.github.stats,
     },
 
-    // ── Play & Hobbies ───────────────────────────────────────────────
+    // ── Play & Photography ───────────────────────────────────────────
     {
         label: 'Strava',
         href: 'https://www.strava.com/athletes/206183585',
         icon: '/icons/strava.svg',
         color: '#FC4C02',
-        category: 'Play & Hobbies',
+        category: 'Play & Photography',
         meta: 'This week in motion',
         stravaSummary:
             'https://www.strava.com/athletes/206183585/activity-summary/9ff06a679bccbf2e555dc5c4088ade021db852c0',
@@ -156,7 +156,7 @@ export const links: LinkItem[] = [
         icon: '/icons/duolingo.webp',
         iconStyle: 'original',
         color: '#58CC02',
-        category: 'Play & Hobbies',
+        category: 'Play & Photography',
         meta: '@sirteo',
         statsId: 'duolingo',
         statsSource: 'Duo Streak Tracker',
@@ -169,20 +169,18 @@ export const links: LinkItem[] = [
         icon: '/icons/online-go.svg',
         color: '#1F2937',
         colorDark: '#cbd5e1',
-        category: 'Play & Hobbies',
+        category: 'Play & Photography',
         meta: 'Go (Weiqi)',
         statsId: 'ogs',
         stats: statsSnapshots.ogs.stats,
     },
-
-    // ── Photography ──────────────────────────────────────────────────
     {
         label: 'Gallery',
         href: 'https://teozeng.dev/sir-teo.github.io-archive/gallery/index.html',
         icon: '/icons/gallery.svg',
         color: '#7C3AED',
         colorDark: '#a78bfa',
-        category: 'Photography',
+        category: 'Play & Photography',
         meta: 'Personal photo gallery',
         statsId: 'gallery',
         stats: statsSnapshots.gallery.stats,
@@ -191,6 +189,7 @@ export const links: LinkItem[] = [
 
 // Kept separate from identity/profile links so projects do not become Person.sameAs URLs.
 export const projects: LinkItem[] = [
+    // ── Projects ─────────────────────────────────────────────────────
     {
         label: 'relflow',
         href: 'https://www.relflow.ai/latest/',
@@ -281,12 +280,14 @@ export const projects: LinkItem[] = [
         meta: 'An interactive atlas of ideas',
         preview: { mode: 'ideas' },
     },
+
+    // ── Games ────────────────────────────────────────────────────────
     {
         label: 'Crown & Clan',
         href: 'https://coc.teozeng.dev/',
         icon: '/icons/castle.svg',
         color: '#E9A409',
-        category: 'Projects',
+        category: 'Games',
         meta: 'Village-building strategy',
         preview: { mode: 'crown' },
     },
@@ -296,7 +297,7 @@ export const projects: LinkItem[] = [
         icon: '/icons/royale.svg',
         color: '#D39619',
         colorDark: '#FBCB58',
-        category: 'Projects',
+        category: 'Games',
         meta: 'Real-time card battles',
         preview: { mode: 'royale' },
     },
@@ -306,7 +307,7 @@ export const projects: LinkItem[] = [
         icon: '/icons/swords.svg',
         color: '#B68B3C',
         colorDark: '#E4BF72',
-        category: 'Projects',
+        category: 'Games',
         meta: 'Browser MOBA',
         preview: { mode: 'rift' },
     },
@@ -316,7 +317,7 @@ export const projects: LinkItem[] = [
         icon: '/icons/kings.svg',
         color: '#2F5FD0',
         colorDark: '#8FB2FF',
-        category: 'Projects',
+        category: 'Games',
         meta: '5v5 browser MOBA',
         preview: { mode: 'kings' },
     },
@@ -326,7 +327,7 @@ export const projects: LinkItem[] = [
         icon: '/icons/palm.svg',
         color: '#16A34A',
         colorDark: '#4ADE80',
-        category: 'Projects',
+        category: 'Games',
         meta: 'Open-world recreation',
         preview: { mode: 'postcard' },
     },
@@ -335,7 +336,7 @@ export const projects: LinkItem[] = [
         href: 'https://teozeng.dev/web-chess/',
         icon: '/icons/chess.svg',
         color: '#81B64C',
-        category: 'Projects',
+        category: 'Games',
         meta: 'Chess · play & analyze',
         preview: { mode: 'chess' },
     },
@@ -345,7 +346,7 @@ export const projects: LinkItem[] = [
         icon: '/icons/xiangqi.svg',
         color: '#DC2626',
         colorDark: '#F87171',
-        category: 'Projects',
+        category: 'Games',
         meta: 'Chinese chess · play & analyze',
         preview: { mode: 'xiangqi' },
     },
@@ -355,7 +356,7 @@ export const projects: LinkItem[] = [
         icon: '/icons/go-board.svg',
         color: '#7C3AED',
         colorDark: '#A78BFA',
-        category: 'Projects',
+        category: 'Games',
         meta: 'Go / Weiqi · play & analyze',
         preview: { mode: 'go' },
     },
