@@ -9,7 +9,7 @@ export default function NotFound() {
                 <div className="terminal-bar">teosh · ~</div>
                 <div className="px-3.5 py-3">
                     <p>
-                        <span className="text-emerald-400">teo@site:~$</span> open this-page
+                        <span className="text-emerald-400">teo@aboutme:~$</span> open this-page
                     </p>
                     <h1 className="text-rose-400">404: no such page</h1>
                     <p className="text-slate-400">It may have moved, or the link has a typo.</p>

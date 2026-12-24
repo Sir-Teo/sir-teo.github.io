@@ -172,7 +172,7 @@ export default function StatCard({
                                     </div>
                                 ))}
                             </dl>
-                            <footer
+                            <div
                                 className="profile-card-status"
                                 role="status"
                                 title={[
@@ -189,7 +189,7 @@ export default function StatCard({
                                 </span>
                                 {link.statsSource && <span>{link.statsSource}</span>}
                                 {unavailable && <span className="sr-only">Refresh unavailable</span>}
-                            </footer>
+                            </div>
                         </>
                     )}
                     <span className="sr-only" role="status">

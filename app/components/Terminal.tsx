@@ -1,7 +1,10 @@
 'use client'
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { profile, links, projects } from '../data/profile'
 import { asciiMoon, daysUntilPhase, moonIllumination, moonPhase, moonPhaseName } from './moon'
+import { splitSteps, suggest, wrapWords } from './shell'
+import Snake from './Snake'
+import { refreshStats } from '../lib/profileStats'
 
 // A minimal in-browser terminal with a real command pipeline. It can't run
 // host-OS commands (static site, no backend, browser sandbox), but every command
@@ -13,12 +16,21 @@ import { asciiMoon, daysUntilPhase, moonIllumination, moonPhase, moonPhaseName }
 // first use, so it costs nothing on page load.
 
 type Tone = 'out' | 'cmd' | 'err' | 'dim' | 'accent'
-type Line = { text: string; tone?: Tone; prompt?: string }
+// A part is plain text, or a [label, command] pair that runs when clicked. `text`
+// always holds the whole line, so pipes see the same thing.
+type Part = string | [label: string, command: string] | { logo: string }
+type Line = { text: string; tone?: Tone; prompt?: string; parts?: Part[] }
+const withParts = (parts: Part[], tone?: Tone): Line => ({
+    text: parts.map(p => (typeof p === 'string' ? p : 'logo' in p ? p.logo : p[0])).join(''),
+    parts,
+    tone,
+})
 
 // A command reads argv + piped stdin and returns text (one stage's stdout),
 // pre-styled lines, or nothing. May be async (network / crypto).
 type CmdOut = string | Line[] | void
-type CmdFn = (args: string[], stdin: string) => CmdOut | Promise<CmdOut>
+// `piped` is true when the output goes to another command or a file.
+type CmdFn = (args: string[], stdin: string, piped: boolean) => CmdOut | Promise<CmdOut>
 
 // ---- virtual filesystem -------------------------------------------------
 type Dir = { [name: string]: Node }
@@ -45,10 +57,11 @@ function buildFS(): Dir {
     const work: Dir = {}
     for (const p of projects) work[`${slug(p.label)}.link`] = `${p.label}\n${p.meta ?? ''}\n${p.href}\n`
     // Derive contact details from the link data so this never drifts.
-    const emailLink = links.find(l => l.label === 'Email')
-    const email = emailLink?.href?.replace(/^mailto:/, '') ?? ''
-    const discord = links.find(l => l.label === 'Discord')?.handle ?? ''
-    const contactRows = [email && `email    ${email}`, discord && `discord  ${discord}`].filter(Boolean)
+    const contactRows = ['Email', 'LinkedIn', 'Discord'].flatMap(label => {
+        const link = links.find(l => l.label === label)
+        const value = link?.href?.replace(/^mailto:/, '') ?? link?.handle
+        return value ? [`${label.toLowerCase().padEnd(10)}${value}`] : []
+    })
     return {
         'about.txt': `${profile.name}\n${'='.repeat(profile.name.length)}\n${profile.tagline}\n`,
         'contact.txt': `${
@@ -169,12 +182,6 @@ function sortedEntries(dir: Dir): string[] {
     })
 }
 
-function listDir(dir: Dir): string {
-    return sortedEntries(dir)
-        .map(name => (isDir(dir[name]) ? `${name}/` : name))
-        .join('  ')
-}
-
 function treeLines(dir: Dir, prefix = ''): string[] {
     const names = sortedEntries(dir)
     const out: string[] = []
@@ -232,6 +239,7 @@ const ASCII = [
 ]
 
 function neofetchLines(): Line[] {
+    const wide = window.innerWidth >= 640
     const secs = Math.floor(performance.now() / 1000)
     const mins = Math.floor(secs / 60)
     const uptime = mins > 0 ? `${mins}m ${secs % 60}s` : `${secs}s`
@@ -250,6 +258,14 @@ function neofetchLines(): Line[] {
         ['Timezone', Intl.DateTimeFormat().resolvedOptions().timeZone || 'n/a'],
         ['Network', navigator.onLine ? 'online' : 'offline'],
     ]
+    if (wide) {
+        // Logo on the left, details on the right, like the real one.
+        const rows: Part[] = ['teo@aboutme', '-----------', ...info.map(([k, v]) => `${(k + ':').padEnd(12)}${v}`)]
+        return rows.map((row, i) => {
+            const logo = (ASCII[i] ?? '').padEnd(22)
+            return { text: `${logo}${row}`, parts: [{ logo }, row] }
+        })
+    }
     const lines: Line[] = ASCII.map(text => ({ text, tone: 'accent' }))
     lines.push({ text: '', tone: 'out' })
     lines.push({ text: 'teo@aboutme', tone: 'accent' })
@@ -479,12 +495,13 @@ async function runPython(code: string): Promise<Line[]> {
 }
 
 function cowsay(text: string): string {
-    const t = text.replace(/\s+/g, ' ').trim() || 'moo'
-    const bar = '-'.repeat(t.length + 2)
+    const lines = wrapWords(text.trim() || 'moo', 36)
+    const width = Math.max(...lines.map(l => l.length))
+    const edge = (i: number) => (lines.length === 1 ? '<>' : i === 0 ? '/\\' : i === lines.length - 1 ? '\\/' : '||')
     return [
-        ` _${bar}_`,
-        `< ${t} >`,
-        ` -${bar}-`,
+        ` ${'_'.repeat(width + 2)}`,
+        ...lines.map((l, i) => `${edge(i)[0]} ${l.padEnd(width)} ${edge(i)[1]}`),
+        ` ${'-'.repeat(width + 2)}`,
         '        \\   ^__^',
         '         \\  (oo)\\_______',
         '            (__)\\       )\\/\\',
@@ -520,7 +537,7 @@ const FORTUNES = [
 function headCount(args: string[], def = 10): number {
     const i = args.indexOf('-n')
     if (i >= 0 && args[i + 1] && /^\d+$/.test(args[i + 1])) return parseInt(args[i + 1], 10)
-    const bare = args.find(a => /^\d+$/.test(a))
+    const bare = args.find(a => /^-?\d+$/.test(a))?.replace('-', '')
     return bare ? parseInt(bare, 10) : def
 }
 
@@ -564,25 +581,25 @@ const WELCOME: Line[] = [
     { text: `Hi, I'm ${profile.name}. This is a real little shell.`, tone: 'accent' },
     { text: 'Tap a command below, or type `help`. Try `open chess`.', tone: 'dim' },
 ]
-const QUICK_COMMANDS = ['help', 'projects', 'neofetch', 'python', 'moon', 'repos', 'clear']
+const QUICK_COMMANDS = ['help', 'projects', 'stats', 'snake', 'neofetch', 'moon', 'python', 'clear']
 
 const HELP_GROUPS: Array<[string, string[]]> = [
     ['files', ['ls', 'cd', 'cat', 'pwd', 'tree', 'touch', 'mkdir', 'rm', 'nano']],
     ['system', ['neofetch', 'uname', 'whoami', 'date', 'theme']],
-    ['profile', ['projects', 'links', 'open']],
+    ['profile', ['projects', 'links', 'open', 'stats']],
     ['network', ['repos', 'ip']],
     ['compute', ['calc', 'python', 'hash', 'base64', 'uuid', 'rand']],
-    ['text', ['echo', 'grep', 'wc', 'head', 'tail', 'sort', 'uniq', 'rev', 'cowsay', 'fortune']],
-    ['sky', ['moon', 'eclipse']],
+    ['text', ['echo', 'grep', 'wc', 'head', 'tail', 'sort', 'uniq', 'rev']],
+    ['fun', ['snake', 'moon', 'eclipse', 'cowsay', 'fortune']],
     ['shell', ['help', 'man', 'history', 'clear', 'exit']],
 ]
 
 const MAN: Record<string, string> = {
     help: 'help — list commands grouped by category',
     clear: 'clear — clear the screen (or Ctrl+L)',
-    ls: 'ls [path] — list directory contents',
+    ls: 'ls [-l] [path] — list directory contents',
     cd: 'cd [path] — change directory (no arg → home)',
-    cat: 'cat <file> — print a file',
+    cat: 'cat <file>… — print files',
     pwd: 'pwd — print the working directory',
     tree: 'tree — print the filesystem as a tree',
     touch: 'touch <file> — create an empty file (in-session; resets on reload)',
@@ -591,17 +608,19 @@ const MAN: Record<string, string> = {
     nano: 'nano <file> — edit a file (^S save · ^Enter run with python · esc exit). aliases: vim, edit',
     echo: 'echo [text] — print text. redirect with `echo hi > file` or `>>` to append',
     grep: 'grep [-i] <pattern> [file] — filter matching lines (regex; reads stdin)',
-    wc: 'wc [-l|-w|-c] — count lines / words / chars of stdin',
-    head: 'head [-n N] — first N lines of stdin (default 10)',
-    tail: 'tail [-n N] — last N lines of stdin (default 10)',
-    sort: 'sort [-r] [-n] — sort stdin lines',
-    uniq: 'uniq — drop adjacent duplicate lines',
-    rev: 'rev — reverse each line of stdin',
+    wc: 'wc [-l|-w|-c] [file] — count lines / words / chars',
+    head: 'head [-n N] [file] — first N lines (default 10)',
+    tail: 'tail [-n N] [file] — last N lines (default 10)',
+    sort: 'sort [-r] [-n] [file] — sort lines',
+    uniq: 'uniq [file] — drop adjacent duplicate lines',
+    rev: 'rev [file] — reverse each line',
+    stats: 'stats [name] — live numbers from my profiles, e.g. stats leetcode',
+    snake: 'snake — arrow keys, WASD or swipe',
     whoami: 'whoami — print the current user',
     date: 'date — print the current date and time',
     uname: 'uname [-a] — print real system information',
     neofetch: 'neofetch — real machine + browser info with a logo',
-    theme: 'theme [light|dark] — read or switch the live site theme',
+    theme: 'theme [light|dark|toggle] — read or switch the live site theme',
     links: 'links — list every profile link and its destination',
     projects: 'projects — list the things I have built',
     open: 'open <name> — open a project or profile link in a new tab, e.g. open katrain',
@@ -617,9 +636,24 @@ const MAN: Record<string, string> = {
     rand: 'rand [min] [max] — random integer in range',
     cowsay: 'cowsay <text> — the cow says it',
     fortune: 'fortune — a random programming aphorism',
-    history: 'history — show command history',
+    history: 'history — show command history, kept in this browser. !! repeats the last command; history -c clears',
     man: 'man <command> — show a one-line manual',
     exit: 'exit — close the terminal (aliases: close, quit, :q)',
+}
+
+const HISTORY_KEY = 'teosh:history'
+function loadHistory(): string[] {
+    try {
+        const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]')
+        return Array.isArray(saved) ? saved.filter(h => typeof h === 'string') : []
+    } catch {
+        return []
+    }
+}
+function saveHistory(entries: string[]) {
+    try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(entries))
+    } catch {}
 }
 
 // ---- the component ------------------------------------------------------
@@ -634,12 +668,20 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
     const [repl, setRepl] = useState<{ buffer: string[] } | null>(null)
     // nano-style editor: null = closed; otherwise editing `file` with starting `content`.
     const [editor, setEditor] = useState<{ file: string; content: string } | null>(null)
+    const [playing, setPlaying] = useState(false)
+    const [tall, setTall] = useState(false)
     const editorRef = useRef<HTMLTextAreaElement>(null)
     const scrollRef = useRef<HTMLDivElement>(null)
     const inputRef = useRef<HTMLInputElement>(null)
     const panelRef = useRef<HTMLDivElement>(null)
     const cwdRef = useRef<string[]>([])
-    const historyRef = useRef<string[]>([])
+    const historyRef = useRef<string[]>(loadHistory())
+    const remember = (entry: string) => {
+        // Repeating a command does not fill the history with copies.
+        if (historyRef.current[historyRef.current.length - 1] !== entry)
+            historyRef.current = [...historyRef.current, entry].slice(-200)
+        saveHistory(historyRef.current)
+    }
     // Serialize pipelines so output always lands in submission order, even when a
     // slow command (e.g. `repos`) is followed by a fast one.
     const runRef = useRef<Promise<void>>(Promise.resolve())
@@ -666,7 +708,7 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
     useEffect(() => {
         const el = scrollRef.current
         if (el) el.scrollTop = el.scrollHeight
-    }, [lines, open])
+    }, [lines, open, tall, playing])
 
     // The launcher sits at the foot of the page, so bring the panel into view once it has unfolded.
     useEffect(() => {
@@ -682,26 +724,41 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
     // Focus the prompt when the panel opens, or the editor when it opens.
     useEffect(() => {
         if (!open) return
+        if (playing) return // the game focuses its own board
         if (editor) editorRef.current?.focus()
         // On touch, focusing would raise the keyboard over the panel; wait for a tap instead.
         else if (window.matchMedia('(hover: hover)').matches) inputRef.current?.focus({ preventScroll: true })
-    }, [open, editor])
+    }, [open, editor, playing])
 
     // Command registry. Closures capture live state via refs (cwd, history) and the
     // memoized fs, so it only needs rebuilding when the filesystem changes — not on
     // every keystroke. Kept stable to avoid re-allocating ~40 closures per render.
     const registry: Record<string, CmdFn> = useMemo(() => {
+        // Run a text filter over the named files, or over piped input when there are none.
+        const withInput = (name: string, args: string[], stdin: string, filter: (text: string) => string): CmdOut => {
+            const files = args.filter(a => !a.startsWith('-') && !/^\d+$/.test(a))
+            if (!files.length) return filter(stdin)
+            let text = ''
+            for (const file of files) {
+                const node = walk(fs, resolvePath(cwdRef.current, file))?.node
+                if (node === undefined) return [{ text: `${name}: ${file}: no such file or directory`, tone: 'err' }]
+                if (isDir(node)) return [{ text: `${name}: ${file}: is a directory`, tone: 'err' }]
+                text += node
+            }
+            return filter(text)
+        }
         const reg: Record<string, CmdFn> = {
             help: () => {
                 const out: Line[] = [{ text: 'commands', tone: 'accent' }]
-                for (const [group, cmds] of HELP_GROUPS) out.push({ text: `  ${group.padEnd(8)} ${cmds.join(' ')}` })
+                for (const [group, cmds] of HELP_GROUPS)
+                    out.push(withParts([`  ${group.padEnd(8)}`, ...cmds.flatMap((c): Part[] => [' ', [c, c]])]))
                 out.push({ text: '' })
                 out.push({
-                    text: 'pipes & redirects: ls social | grep git | wc -l   ·   echo hi > note.txt',
+                    text: 'chain and pipe: ls social | grep git   ·   mkdir a && cd a   ·   echo hi > note.txt',
                     tone: 'dim',
                 })
                 out.push({
-                    text: 'python → >>> REPL   ·   nano file.py → edit then ^Enter to run   ·   ↑/↓ history · tab',
+                    text: 'keys: tab completes   ·   → accepts the grey hint   ·   ↑/↓ history   ·   esc closes',
                     tone: 'dim',
                 })
                 return out
@@ -719,12 +776,30 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                     : detectOS(),
             neofetch: () => neofetchLines(),
             screenfetch: () => neofetchLines(),
-            ls: args => {
+            ls: (args, _stdin, piped) => {
                 const target = args.find(a => !a.startsWith('-'))
                 const current = cwdRef.current
                 const res = walk(fs, target ? resolvePath(current, target) : current)
                 if (!res) return [{ text: `ls: ${target}: no such file or directory`, tone: 'err' }]
-                return isDir(res.node) ? listDir(res.node) : res.path[res.path.length - 1] ?? target ?? ''
+                if (!isDir(res.node)) return target ?? ''
+                const dir = res.node
+                const names = sortedEntries(dir)
+                const shown = (name: string) => (isDir(dir[name]) ? `${name}/` : name)
+                if (piped) return names.map(shown).join('\n')
+                // Click a directory to go in, or a file to read it.
+                const part = (name: string): Part => {
+                    const path = `"${target ? `${target.replace(/\/+$/, '')}/` : ''}${name}"`
+                    return [shown(name), isDir(dir[name]) ? `cd ${path} && ls` : `cat ${path}`]
+                }
+                if (args.some(a => /^-\w*l/.test(a)))
+                    return names.map(name => {
+                        const node = dir[name]
+                        const size = isDir(node) ? Object.keys(node).length : new TextEncoder().encode(node).length
+                        return withParts([`${isDir(node) ? 'dir ' : 'file'} ${String(size).padStart(6)}  `, part(name)])
+                    })
+                return names.length
+                    ? [withParts(names.flatMap((n, i): Part[] => (i ? ['  ', part(n)] : [part(n)])))]
+                    : ''
             },
             cd: args => {
                 const target = args[0] ?? '~'
@@ -733,12 +808,9 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                 if (!isDir(res.node)) return [{ text: `cd: ${target}: not a directory`, tone: 'err' }]
                 updateCwd(res.path)
             },
-            cat: args => {
-                if (!args[0]) return [{ text: 'usage: cat <file>', tone: 'err' }]
-                const res = walk(fs, resolvePath(cwdRef.current, args[0]))
-                if (!res) return [{ text: `cat: ${args[0]}: no such file or directory`, tone: 'err' }]
-                if (isDir(res.node)) return [{ text: `cat: ${args[0]}: is a directory`, tone: 'err' }]
-                return res.node
+            cat: (args, stdin) => {
+                if (!args.length && !stdin) return [{ text: 'usage: cat <file>…', tone: 'err' }]
+                return withInput('cat', args, stdin, text => text)
             },
             tree: () => {
                 const current = cwdRef.current
@@ -765,6 +837,8 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                 const recursive = args.includes('-r') || args.includes('-rf')
                 const target = args.find(a => !a.startsWith('-'))
                 if (!target) return [{ text: 'usage: rm [-r] <path>', tone: 'err' }]
+                if (!resolvePath(cwdRef.current, target).length)
+                    return [{ text: 'rm: nice try. I live here.', tone: 'err' }]
                 const r = resolveParent(fs, cwdRef.current, target)
                 if (!r || r.existingKey === undefined)
                     return [{ text: `rm: ${target}: no such file or directory`, tone: 'err' }]
@@ -774,7 +848,8 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
             },
             theme: args => {
                 if (!args[0]) return `theme: ${currentTheme()} (options: light, dark)`
-                const t = args[0].toLowerCase()
+                let t = args[0].toLowerCase()
+                if (t === 'toggle') t = currentTheme() === 'dark' ? 'light' : 'dark'
                 if (!['light', 'dark'].includes(t))
                     return [{ text: `theme: unknown theme '${args[0]}' (try light, dark)`, tone: 'err' }]
                 applyTheme(t)
@@ -783,8 +858,32 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
             projects: () => {
                 const w = Math.max(...projects.map(p => p.label.length))
                 const out: Line[] = [{ text: 'projects', tone: 'accent' }]
-                for (const p of projects) out.push({ text: `${p.label.padEnd(w + 2)}${p.meta ?? ''}` })
+                for (const p of projects)
+                    out.push(
+                        withParts([
+                            [p.label, `open ${slug(p.label)}`],
+                            `${' '.repeat(w + 2 - p.label.length)}${p.meta ?? ''}`,
+                        ])
+                    )
                 out.push({ text: '' }, { text: 'open <name> to launch, e.g. open katrain', tone: 'dim' })
+                return out
+            },
+            stats: async args => {
+                const key = slug(args.join(' '))
+                const wanted = launchable.filter(l => l.statsId && slug(l.label).includes(key))
+                if (!wanted.length)
+                    return [{ text: `stats: no numbers for '${args.join(' ')}' — try \`stats\``, tone: 'err' }]
+                const results = await Promise.all(wanted.map(l => refreshStats(l.statsId!)))
+                const w = Math.max(...wanted.map(l => l.label.length))
+                const out = wanted.map((l, i) =>
+                    withParts([
+                        [l.label.padEnd(w + 2), `open ${slug(l.label)}`],
+                        results[i].snapshot.stats.map(s => `${s.label} ${s.value}`).join(' · '),
+                        results[i].status === 'current' ? '' : ' *',
+                    ])
+                )
+                if (results.some(r => r.status !== 'current'))
+                    out.push({ text: '* saved earlier; not available live', tone: 'dim' })
                 return out
             },
             moon: () => {
@@ -843,7 +942,14 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                 }
                 return [{ text: `${link.label}: scan the QR code shown on the page`, tone: 'accent' }]
             },
-            history: () => historyRef.current.map((h, i) => `${String(i + 1).padStart(3)}  ${h}`).join('\n'),
+            history: args => {
+                if (args[0] === '-c') {
+                    historyRef.current = []
+                    saveHistory([])
+                    return
+                }
+                return historyRef.current.map((h, i) => `${String(i + 1).padStart(3)}  ${h}`).join('\n')
+            },
             man: args => {
                 if (!args[0]) return [{ text: 'usage: man <command>', tone: 'err' }]
                 const entry = MAN[args[0].toLowerCase()]
@@ -872,44 +978,51 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                     .filter(l => re.test(l))
                     .join('\n')
             },
-            wc: (args, stdin) => {
-                const nl = splitLines(stdin).length
-                const words = (stdin.match(/\S+/g) || []).length
-                const chars = stdin.length
-                if (args.includes('-l')) return String(nl)
-                if (args.includes('-w')) return String(words)
-                if (args.includes('-c')) return String(chars)
-                return `${String(nl).padStart(4)} ${String(words).padStart(4)} ${String(chars).padStart(4)}`
-            },
-            head: (args, stdin) => splitLines(stdin).slice(0, headCount(args)).join('\n'),
-            tail: (args, stdin) => {
-                const ls = splitLines(stdin)
-                return ls.slice(Math.max(0, ls.length - headCount(args))).join('\n')
-            },
-            sort: (args, stdin) => {
-                const ls = splitLines(stdin)
-                const numeric = args.includes('-n')
-                ls.sort((a, b) => {
-                    if (numeric) {
-                        const na = parseFloat(a)
-                        const nb = parseFloat(b)
-                        // Fall back to string order when either side isn't a number,
-                        // so non-numeric lines don't produce NaN (unstable) comparisons.
-                        if (!isNaN(na) && !isNaN(nb)) return na - nb
-                    }
-                    return a.localeCompare(b)
-                })
-                if (args.includes('-r')) ls.reverse()
-                return ls.join('\n')
-            },
-            uniq: (_args, stdin) =>
-                splitLines(stdin)
-                    .filter((l, i, a) => i === 0 || l !== a[i - 1])
-                    .join('\n'),
-            rev: (_args, stdin) =>
-                splitLines(stdin)
-                    .map(l => l.split('').reverse().join(''))
-                    .join('\n'),
+            wc: (args, stdin) =>
+                withInput('wc', args, stdin, text => {
+                    const nl = splitLines(text).length
+                    const words = (text.match(/\S+/g) || []).length
+                    if (args.includes('-l')) return String(nl)
+                    if (args.includes('-w')) return String(words)
+                    if (args.includes('-c')) return String(text.length)
+                    return [nl, words, text.length].map(n => String(n).padStart(4)).join(' ')
+                }),
+            head: (args, stdin) =>
+                withInput('head', args, stdin, text => splitLines(text).slice(0, headCount(args)).join('\n')),
+            tail: (args, stdin) =>
+                withInput('tail', args, stdin, text => {
+                    const ls = splitLines(text)
+                    return ls.slice(Math.max(0, ls.length - headCount(args))).join('\n')
+                }),
+            sort: (args, stdin) =>
+                withInput('sort', args, stdin, text => {
+                    const ls = splitLines(text)
+                    const numeric = args.includes('-n')
+                    ls.sort((a, b) => {
+                        if (numeric) {
+                            const na = parseFloat(a)
+                            const nb = parseFloat(b)
+                            // Fall back to string order when either side isn't a number,
+                            // so non-numeric lines don't produce NaN (unstable) comparisons.
+                            if (!isNaN(na) && !isNaN(nb)) return na - nb
+                        }
+                        return a.localeCompare(b)
+                    })
+                    if (args.includes('-r')) ls.reverse()
+                    return ls.join('\n')
+                }),
+            uniq: (args, stdin) =>
+                withInput('uniq', args, stdin, text =>
+                    splitLines(text)
+                        .filter((l, i, a) => i === 0 || l !== a[i - 1])
+                        .join('\n')
+                ),
+            rev: (args, stdin) =>
+                withInput('rev', args, stdin, text =>
+                    splitLines(text)
+                        .map(l => Array.from(l).reverse().join(''))
+                        .join('\n')
+                ),
             // --- compute / utilities ---
             calc: (args, stdin) => {
                 const expr = (args.join(' ') || stdin).trim()
@@ -1022,11 +1135,11 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
     }, [fs, updateCwd])
 
     const commandNames = useMemo(
-        () => Array.from(new Set([...Object.keys(registry), 'clear', 'exit', 'nano', 'vim', 'edit'])).sort(),
+        () => Array.from(new Set([...Object.keys(registry), 'clear', 'exit', 'nano', 'vim', 'edit', 'snake'])).sort(),
         [registry]
     )
 
-    const runPipeline = async (stages: string[]): Promise<Line[]> => {
+    const runPipeline = async (stages: string[], redirected: boolean): Promise<Line[]> => {
         let stdin = ''
         let finalLines: Line[] = []
         for (let i = 0; i < stages.length; i++) {
@@ -1034,10 +1147,12 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
             if (!tokens.length) return [{ text: 'syntax error near `|`', tone: 'err' }]
             const [name, ...args] = tokens
             const fn = registry[name.toLowerCase()]
+            if (!fn && commandNames.includes(name.toLowerCase()))
+                return [{ text: `${name}: cannot be piped or redirected`, tone: 'err' }]
             if (!fn) return notFound(name, commandNames)
             let res: CmdOut
             try {
-                res = await fn(args, stdin)
+                res = await fn(args, stdin, redirected || i < stages.length - 1)
             } catch (e: any) {
                 return [{ text: `${name}: ${e?.message ?? 'error'}`, tone: 'err' }]
             }
@@ -1138,7 +1253,7 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
         const buffer = repl?.buffer ?? []
         const echo: Line = { prompt: buffer.length ? '...' : '>>>', text: raw, tone: 'cmd' }
         const trimmed = raw.trim()
-        if (trimmed) historyRef.current = [...historyRef.current, raw]
+        if (trimmed) remember(raw)
         setHistIdx(-1)
         // Leave the REPL (only when not mid-block).
         if (buffer.length === 0 && ['exit()', 'quit()', 'exit', 'quit'].includes(trimmed)) {
@@ -1164,78 +1279,74 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
         })
     }
 
+    // Commands that take over the screen rather than print. Returns whether it was one.
+    const runInteractive = (command: string): boolean => {
+        const tokens = tokenize(command)
+        const first = (tokens[0] ?? '').toLowerCase()
+        if (first === 'clear') setLines([])
+        else if (['exit', 'close', 'quit', ':q'].includes(first)) {
+            setLines(l => [...l, { text: 'closing…', tone: 'dim' }])
+            onClose()
+        } else if (first === 'snake') setPlaying(true)
+        // Bare `python`/`py` (no code) starts the interactive REPL.
+        else if ((first === 'python' || first === 'py') && tokens.length === 1) enterRepl()
+        else if (['nano', 'vim', 'edit'].includes(first)) {
+            if (tokens[1]) openEditor(tokens[1])
+            else setLines(l => [...l, { text: `usage: ${first} <file>`, tone: 'err' }])
+        } else return false
+        return true
+    }
+
+    // Run one pipeline, with its redirect. Returns whether it succeeded, for && and ||.
+    const runCommand = async (command: string): Promise<boolean> => {
+        const print = (out: Line[]) => out.length && setLines(l => [...l, ...out])
+        const fail = (text: string) => {
+            print([{ text, tone: 'err' }])
+            return false
+        }
+        const { body, target, append } = parseRedirect(command)
+        const stages = splitPipes(body)
+        if (target === null) {
+            if (stages.length === 1 && runInteractive(body)) return true
+            const out = await runPipeline(stages, false)
+            print(out)
+            return !out.some(l => l.tone === 'err')
+        }
+        const files = tokenize(target)
+        if (!files.length) return fail('syntax error near unexpected token `newline`')
+        if (files.length > 1) return fail(`ambiguous redirect: ${target}`)
+        const out = await runPipeline(stages, true)
+        // On error, surface it and don't write; otherwise send the output to the file.
+        if (out.some(l => l.tone === 'err')) {
+            print(out)
+            return false
+        }
+        const content = out.map(l => l.text).join('\n')
+        const err = writeFile(fs, cwdRef.current, files[0], content ? content + '\n' : '', append)
+        return err ? fail(`teosh: ${err}`) : true
+    }
+
     const run = (raw: string) => {
         if (repl) return runReplLine(raw)
-        const echo: Line = { prompt: formatPrompt(cwdRef.current), text: raw, tone: 'cmd' }
-        const cmd = raw.trim()
-        if (cmd) {
-            const nextHistory = [...historyRef.current, cmd]
-            historyRef.current = nextHistory
-        }
+        const last = historyRef.current[historyRef.current.length - 1] ?? ''
+        const cmd = raw.trim().replace(/^!!/, () => last)
         setHistIdx(-1)
-        if (!cmd) {
-            setLines(l => [...l, echo])
+        setLines(l => [...l, { prompt: formatPrompt(cwdRef.current), text: cmd, tone: 'cmd' }])
+        if (!cmd) return
+        remember(cmd)
+        const steps = splitSteps(cmd)
+        if (steps.some(s => !s.command)) {
+            setLines(l => [...l, { text: 'syntax error: a command is missing', tone: 'err' }])
             return
         }
-        const { body, target, append } = parseRedirect(cmd)
-        let redirectTarget: string | null = null
-        if (target !== null) {
-            const redirectTokens = tokenize(target)
-            if (!redirectTokens.length) {
-                setLines(l => [...l, echo, { text: 'syntax error near unexpected token `newline`', tone: 'err' }])
-                return
-            }
-            if (redirectTokens.length > 1) {
-                setLines(l => [...l, echo, { text: `ambiguous redirect: ${target}`, tone: 'err' }])
-                return
-            }
-            redirectTarget = redirectTokens[0]
-        }
-        const stages = splitPipes(body)
-        if (target === null && stages.length === 1) {
-            const tokens = tokenize(stages[0])
-            const first = (tokens[0] ?? '').toLowerCase()
-            if (first === 'clear') {
-                setLines([])
-                return
-            }
-            if (['exit', 'close', 'quit', ':q'].includes(first)) {
-                setLines(l => [...l, echo, { text: 'closing…', tone: 'dim' }])
-                onClose()
-                return
-            }
-            // Bare `python`/`py` (no code) starts the interactive REPL.
-            if ((first === 'python' || first === 'py') && tokens.length === 1) {
-                setLines(l => [...l, echo])
-                enterRepl()
-                return
-            }
-            // nano/vim/edit open the in-terminal editor.
-            if (['nano', 'vim', 'edit'].includes(first)) {
-                setLines(l => [...l, echo])
-                if (!tokens[1]) {
-                    setLines(l => [...l, { text: `usage: ${first} <file>`, tone: 'err' }])
-                    return
-                }
-                openEditor(tokens[1])
-                return
-            }
-        }
-        setLines(l => [...l, echo])
+        // On its own, `clear` or `exit` should not wait behind a slow command.
+        if (steps.length === 1 && ['clear', 'exit'].includes(cmd) && runInteractive(cmd)) return
         enqueue(async () => {
-            const out = await runPipeline(stages)
-            if (redirectTarget !== null) {
-                // On error, surface it and don't write; otherwise redirect stdout to the file.
-                if (out.some(l => l.tone === 'err')) {
-                    setLines(l => [...l, ...out])
-                    return
-                }
-                const content = out.map(l => l.text).join('\n')
-                const err = writeFile(fs, cwdRef.current, redirectTarget, content ? content + '\n' : '', append)
-                if (err) setLines(l => [...l, { text: `bash: ${err}`, tone: 'err' }])
-                return
+            let ok = true
+            for (const { command, after } of steps) {
+                if ((after === '&&' && !ok) || (after === '||' && ok)) continue
+                ok = await runCommand(command)
             }
-            if (out.length) setLines(l => [...l, ...out])
         })
     }
 
@@ -1283,9 +1394,21 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
         }
     }
 
+    const hint = repl ? '' : suggest(input, historyRef.current, commandNames)
+
     const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
             run(input)
+            setInput('')
+        } else if (
+            (e.key === 'ArrowRight' || e.key === 'End') &&
+            hint &&
+            e.currentTarget.selectionStart === input.length
+        ) {
+            e.preventDefault()
+            setInput(input + hint)
+        } else if (e.key === 'u' && e.ctrlKey) {
+            e.preventDefault()
             setInput('')
         } else if (e.key === 'ArrowUp') {
             e.preventDefault()
@@ -1324,6 +1447,25 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
         }
     }
 
+    // Run a clicked command. Keep typing where a mouse is used, but do not raise a phone's keyboard.
+    const tap = (event: MouseEvent, command: string) => {
+        event.stopPropagation()
+        run(command)
+        if (window.matchMedia('(hover: hover)').matches) inputRef.current?.focus({ preventScroll: true })
+    }
+    const renderPart = (part: Part, i: number) =>
+        typeof part === 'string' ? (
+            <span key={i}>{renderText(part)}</span>
+        ) : 'logo' in part ? (
+            <span key={i} className="text-emerald-400">
+                {part.logo}
+            </span>
+        ) : (
+            <button key={i} type="button" className="terminal-run" onClick={e => tap(e, part[1])}>
+                {part[0]}
+            </button>
+        )
+
     const toneClass: Record<Tone, string> = {
         out: 'text-slate-200',
         cmd: 'text-slate-100',
@@ -1344,7 +1486,7 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
             }`}
         >
             <div className="min-h-0 overflow-hidden">
-                <div className="terminal-panel">
+                <div className={`terminal-panel ${tall ? 'is-tall' : ''}`}>
                     <button
                         type="button"
                         onClick={onClose}
@@ -1364,12 +1506,40 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                             <path d="M6 6l12 12M18 6 6 18" />
                         </svg>
                     </button>
+                    <button
+                        type="button"
+                        onClick={() => setTall(t => !t)}
+                        aria-label={tall ? 'Make terminal smaller' : 'Make terminal taller'}
+                        aria-pressed={tall}
+                        className="terminal-close terminal-size"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            aria-hidden
+                            className="h-3.5 w-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d={tall ? 'm7 4 5 5 5-5M7 20l5-5 5 5' : 'm7 9 5-5 5 5M7 15l5 5 5-5'} />
+                        </svg>
+                    </button>
                     <div className="terminal-bar" aria-hidden="true">
-                        {editor ? `nano · ${editor.file}` : repl ? 'python' : `teosh · ${pathStr}`}
+                        {playing ? 'snake' : editor ? `nano · ${editor.file}` : repl ? 'python' : `teosh · ${pathStr}`}
                     </div>
-                    {editor ? (
+                    {playing ? (
+                        <Snake
+                            open={open}
+                            onExit={(score, best) => {
+                                setPlaying(false)
+                                setLines(l => [...l, { text: `snake: scored ${score}, best ${best}`, tone: 'accent' }])
+                            }}
+                        />
+                    ) : editor ? (
                         /* nano-style editor */
-                        <div className="flex h-[clamp(180px,50vh,340px)] flex-col font-mono text-[16px] sm:text-[13px]">
+                        <div className="terminal-screen flex flex-col font-mono text-[16px] sm:text-[13px]">
                             <textarea
                                 key={editor.file}
                                 ref={editorRef}
@@ -1422,7 +1592,9 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                             onClick={() => {
                                 if (!window.getSelection()?.toString()) inputRef.current?.focus()
                             }}
-                            className="h-[clamp(180px,50vh,340px)] overflow-y-auto px-3.5 py-3 font-mono text-[13px] leading-relaxed"
+                            role="log"
+                            aria-label="Terminal output"
+                            className="terminal-screen overflow-y-auto overscroll-contain px-3.5 py-3 font-mono text-[13px] leading-relaxed"
                         >
                             {lines.map((line, i) => (
                                 <div
@@ -1430,33 +1602,39 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                                     className={`whitespace-pre-wrap break-words ${toneClass[line.tone ?? 'out']}`}
                                 >
                                     {line.prompt && <span className="text-emerald-400">{line.prompt} </span>}
-                                    {renderText(line.text)}
+                                    {line.parts ? line.parts.map(renderPart) : renderText(line.text)}
                                 </div>
                             ))}
                             {/* prompt line */}
                             <div className="flex items-baseline">
                                 <span className="shrink-0 text-emerald-400">{livePrompt}&nbsp;</span>
-                                <input
-                                    ref={inputRef}
-                                    value={input}
-                                    onChange={e => setInput(e.target.value)}
-                                    onKeyDown={onKeyDown}
-                                    spellCheck={false}
-                                    autoComplete="off"
-                                    autoCapitalize="off"
-                                    autoCorrect="off"
-                                    enterKeyHint="go"
-                                    aria-label="Terminal input"
-                                    tabIndex={open ? 0 : -1}
-                                    className="w-full min-w-0 flex-1 bg-transparent text-[16px] text-slate-100 sm:text-[13px] caret-emerald-400 outline-none"
-                                />
+                                <span className="terminal-input">
+                                    <span aria-hidden>
+                                        <i>{input}</i>
+                                        {hint}
+                                    </span>
+                                    <input
+                                        ref={inputRef}
+                                        value={input}
+                                        onChange={e => setInput(e.target.value)}
+                                        onKeyDown={onKeyDown}
+                                        spellCheck={false}
+                                        autoComplete="off"
+                                        autoCapitalize="off"
+                                        autoCorrect="off"
+                                        enterKeyHint="go"
+                                        aria-label="Terminal input"
+                                        tabIndex={open ? 0 : -1}
+                                        className="w-full min-w-0 flex-1 bg-transparent text-[16px] text-slate-100 sm:text-[13px] caret-emerald-400 outline-none"
+                                    />
+                                </span>
                             </div>
                         </div>
                     )}
-                    {!editor && !repl && (
+                    {!editor && !repl && !playing && (
                         <div className="terminal-quick" role="group" aria-label="Quick commands">
                             {QUICK_COMMANDS.map(command => (
-                                <button key={command} type="button" onClick={() => run(command)}>
+                                <button key={command} type="button" onClick={e => tap(e, command)}>
                                     {command}
                                 </button>
                             ))}

@@ -99,7 +99,14 @@ for (const id of ['links-root', 'theme-root'])
 await lighten('index.html', true)
 await lighten('404.html', true)
 
-// Generated a moment ago by `next build`, and no longer referenced by either page.
-for (const name of await readdir(root))
-    if (name === '_next' || name === 'index.txt' || name.startsWith('__next.') || name.startsWith('_not-found'))
-        await rm(resolve(root, name), { recursive: true })
+// Generated a moment ago by `next build`, and no longer referenced by either page;
+// plus Finder's folder settings, which `next build` copies along with public/.
+for (const name of await readdir(root, { recursive: true }))
+    if (
+        name === '_next' ||
+        name === 'index.txt' ||
+        name.startsWith('__next.') ||
+        name.startsWith('_not-found') ||
+        basename(name) === '.DS_Store'
+    )
+        await rm(resolve(root, name), { recursive: true, force: true })

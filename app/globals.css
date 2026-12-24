@@ -151,7 +151,7 @@ html {
     display: flex;
     align-items: center;
     height: 40px;
-    padding: 0 48px 0 14px;
+    padding: 0 88px 0 14px;
     border-bottom: 1px solid #1e293b;
     color: #94a3b8;
     font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -191,6 +191,56 @@ html {
 @media (pointer: coarse) {
     .terminal-quick button { min-height: 40px; padding: 0 14px; font-size: 13px; }
 }
+/* Height is shared by the shell, the editor and the game, so nothing jumps between them. */
+.terminal-screen { height: clamp(180px, 50vh, 340px); }
+.is-tall .terminal-screen { height: max(180px, min(100dvh - 190px, 720px)); }
+.terminal-size { right: 40px; }
+/* Commands and file names inside the output. */
+.terminal-run {
+    border-radius: 3px;
+    color: #a7f3d0;
+    font: inherit;
+    text-align: left;
+    white-space: inherit;
+}
+.terminal-run:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.terminal-run:focus-visible { outline: 2px solid #34d399; outline-offset: 1px; }
+.terminal-input { position: relative; display: block; flex: 1; min-width: 0; }
+.terminal-input > span {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: #64748b;
+    font-size: 16px;
+    white-space: pre;
+    pointer-events: none;
+}
+.terminal-input i { visibility: hidden; font-style: normal; }
+.terminal-input input { position: relative; display: block; }
+@media (min-width: 640px) { .terminal-input > span { font-size: 13px; } }
+
+.snake {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px 14px;
+    color: #cbd5e1;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    outline: none;
+    touch-action: none;
+    user-select: none;
+}
+.snake-score { display: flex; justify-content: space-between; padding-bottom: 8px; }
+.snake-board { position: relative; flex: 1; min-height: 0; }
+.snake canvas { width: 100%; height: 100%; object-fit: contain; }
+.snake-board p { position: absolute; inset: 0; display: grid; place-content: center; gap: 4px; text-align: center; background: #0f172ab3; }
+.dark .snake-board p { background: #0a0f1cb3; }
+.snake-board strong { color: #fff; font-size: 18px; }
+.snake-touch { display: none; }
+@media (hover: none) {
+    .snake-keys { display: none; }
+    .snake-touch { display: block; }
+}
+
 .terminal-key {
     display: none;
     padding: 1px 6px;
@@ -267,7 +317,7 @@ html {
     [data-hover-card] .preview-close { display: none; }
     /* Quiet everything else while a card is open. */
     .link-groups li { transition: opacity 200ms; }
-    .link-groups:has([aria-haspopup][aria-expanded='true']) li:not(:has([aria-expanded='true'])) { opacity: .6; }
+    .link-groups:has([aria-haspopup][aria-expanded='true']) li:not(:has([aria-expanded='true'])) { opacity: .78; }
 }
 @media (prefers-reduced-motion: reduce) {
     .link-chip, .link-badge, .link-badge .link-icon, .link-groups li, .preview-open { transition: none; }
