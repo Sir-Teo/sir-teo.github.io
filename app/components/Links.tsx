@@ -78,7 +78,7 @@ export default function Links() {
                             <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
                                 {category}
                             </h2>
-                            <ul className="flex flex-wrap gap-2">
+                            <ul className="link-list">
                                 {items.map(link => (
                                     <li key={link.label}>
                                         <LinkChip
@@ -210,6 +210,8 @@ const LinkChip = memo(function LinkChip({
               'aria-controls': cardOpen ? statCardId : undefined,
               onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
                   pointerTypeRef.current = event.pointerType
+                  // Touch has no hover to warm the card up; start on contact, before the click.
+                  void import('./StatCard')
               },
               onKeyDown: () => {
                   pointerTypeRef.current = ''

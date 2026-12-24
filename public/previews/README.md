@@ -6,7 +6,8 @@ All hover cards share one header: the link's icon, its name, the one-line `meta`
 description and a labeled Play, Watch or Open action. Cards wait 180ms on first
 hover, then 50ms between neighbours, and grow from their button while other links
 dim. The close button appears on touch devices only; pointers leave and Escape
-dismisses elsewhere. Touch targets are 44px. Profile cards retain readable stat labels and values, with
+dismisses elsewhere. Touch targets are 44px. On upright phones cards rise from the
+bottom edge as a full-width sheet; everywhere else they stay anchored. Profile cards retain readable stat labels and values, with
 one small freshness/source line; exact timestamps remain in the tooltip.
 
 The shared card interface and stats refresh code load on the first open, in a

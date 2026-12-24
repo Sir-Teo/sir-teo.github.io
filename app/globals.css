@@ -146,6 +146,23 @@ html {
     .link-chip:hover .link-badge { transform: none; }
 }
 
+/* Phones: an even two-column grid, so names line up and every target is wide.
+   Larger screens: natural-width buttons that wrap. */
+.link-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.text-pretty { text-wrap: pretty; }
+@media (max-width: 639px) {
+    .link-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .link-list > li > div, .link-list > li > div > a, .link-list > li > div > button { display: flex; width: 100%; }
+    .link-list .link-chip { width: 100%; padding-right: 8px; }
+}
+@media (max-width: 389px) {
+    .link-list .link-chip { gap: 7px; font-size: 13px; }
+}
+@media (max-width: 349px) {
+    .link-list .link-chip { gap: 6px; padding: 5px 4px 5px 5px; font-size: 12px; }
+    .link-list .link-badge { width: 28px; height: 28px; }
+}
+
 .avatar-ring {
     display: inline-flex;
     border-radius: 9999px;
@@ -568,4 +585,35 @@ li[data-selected='true'] .video-thumbnail img { opacity: 1; }
     .preview-icon-action, .review-transport button { width: 44px; height: 44px; }
     .preview-open { min-height: 44px; padding: 0 12px 0 14px; }
     .review-lines button { min-height: 44px; }
+}
+
+/* Upright phones: cards rise from the bottom edge as a sheet, within thumb reach
+   and clear of the links. These override the inline anchored position. */
+@media (max-width: 639px) and (min-height: 480px) and (hover: none) {
+    [data-hover-card] {
+        inset: auto 0 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        padding: 0;
+        transform-origin: bottom !important;
+        border-radius: 20px 20px 0 0;
+        /* A backdrop that never intercepts taps, so another link stays one tap away. */
+        box-shadow: 0 0 0 100vmax #0f172a4d;
+        --tw-scale-x: 1 !important;
+        --tw-scale-y: 1 !important;
+        animation: sheet-rise 260ms cubic-bezier(.2, .9, .3, 1);
+    }
+    .dark [data-hover-card] { box-shadow: 0 0 0 100vmax #0009; }
+    [data-hover-card] .project-preview {
+        border-width: 1px 0 0;
+        border-radius: inherit;
+        padding: 4px 6px calc(14px + env(safe-area-inset-bottom));
+        box-shadow: none;
+    }
+}
+@keyframes sheet-rise {
+    from { transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-hover-card] { animation: none !important; }
 }
