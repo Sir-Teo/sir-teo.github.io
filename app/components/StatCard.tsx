@@ -2,15 +2,15 @@
 
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { LinkItem } from '../data/profile'
-import IconMask from './LinkIcon'
 import ProjectPreview from './ProjectPreview'
 import useProfileStats from './useProfileStats'
 import StravaSummary from './StravaSummary'
-import { PreviewClose, PreviewLink } from './PreviewControls'
+import { PreviewClose, PreviewHeader } from './PreviewControls'
 
 type TooltipPosition = {
     left: number
     top: number
+    origin: string // the point on the card nearest its button, so it grows out of it
 }
 
 // Compact project previews and profile stats share the same anchored surface.
@@ -44,12 +44,11 @@ export default function StatCard({
             if (!trigger || !card) return
 
             const triggerRect = trigger.getBoundingClientRect()
-            const cardRect = card.getBoundingClientRect()
             const margin = 12
             const availableWidth = Math.max(0, window.innerWidth - margin * 2)
-            const cardWidth = Math.min(cardRect.width || 240, availableWidth)
+            const cardWidth = Math.min(card.offsetWidth || 240, availableWidth)
             // Includes the padding that bridges the gap between chip and card.
-            const cardHeight = cardRect.height || 120
+            const cardHeight = card.offsetHeight || 120
             const preferredTop = triggerRect.top - cardHeight
             const opensAbove = preferredTop >= margin
             const top = opensAbove
@@ -59,8 +58,18 @@ export default function StatCard({
             const left = Math.min(Math.max(centeredLeft, margin), window.innerWidth - cardWidth - margin)
 
             // Keep every control reachable near the viewport edges.
-            const next = { left, top: Math.max(margin, Math.min(top, window.innerHeight - cardHeight - margin)) }
-            setPosition(current => (current?.left === next.left && current.top === next.top ? current : next))
+            const next = {
+                left,
+                top: Math.max(margin, Math.min(top, window.innerHeight - cardHeight - margin)),
+                origin: `${Math.round(triggerRect.left + triggerRect.width / 2 - left)}px ${
+                    opensAbove ? '100%' : '0%'
+                }`,
+            }
+            setPosition(current =>
+                current?.left === next.left && current.top === next.top && current.origin === next.origin
+                    ? current
+                    : next
+            )
         }
 
         // A scroll can dispatch repeatedly within one frame. Measure only once,
@@ -87,11 +96,13 @@ export default function StatCard({
             id={id}
             ref={cardRef}
             role="dialog"
+            data-hover-card=""
             data-preview={link.preview?.mode}
             aria-label={`${link.label} ${link.preview ? 'preview' : 'details'}`}
             style={{
                 left: position?.left ?? 0,
                 top: position?.top ?? 0,
+                transformOrigin: position?.origin,
                 width: link.preview
                     ? link.preview.mode === 'videos'
                         ? 'var(--video-preview-width, 26rem)'
@@ -106,21 +117,18 @@ export default function StatCard({
             }}
             // py-2 keeps the visible surface clear of the chip while leaving the box
             // flush against it, so crossing the gap never counts as leaving.
-            className={`fixed z-50 py-2 motion-safe:transition motion-safe:duration-150 motion-safe:ease-out ${
-                position ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
+            className={`fixed z-50 py-2 motion-safe:transition-[transform,opacity] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(.2,.9,.3,1)] ${
+                position ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
             }`}
         >
             {link.preview ? (
                 <ProjectPreview link={link} onClose={onClose} />
             ) : (
                 <div className="project-preview profile-card">
-                    <header className="profile-card-header">
-                        <div className="profile-card-title">
-                            <IconMask link={link} />
-                            <h3>{link.label}</h3>
-                        </div>
-                        <div className="preview-actions">
-                            {onCopy ? (
+                    <PreviewHeader
+                        link={link}
+                        action={
+                            onCopy && (
                                 <button
                                     type="button"
                                     className="preview-icon-action"
@@ -147,15 +155,12 @@ export default function StatCard({
                                         )}
                                     </svg>
                                 </button>
-                            ) : (
-                                link.href && <PreviewLink href={link.href} label={`Open ${link.label}`} />
-                            )}
-                            <PreviewClose onClose={onClose} label={`Close ${link.label} details`} />
-                        </div>
-                    </header>
-                    {(link.handle || (!stats?.length && !link.stravaSummary && link.meta)) && (
-                        <p className="profile-card-meta">{link.handle ?? link.meta}</p>
-                    )}
+                            )
+                        }
+                    >
+                        <PreviewClose onClose={onClose} label={`Close ${link.label} details`} />
+                    </PreviewHeader>
+                    {link.handle && <p className="profile-card-meta">{link.handle}</p>}
                     {link.stravaSummary && <StravaSummary src={link.stravaSummary} />}
                     {stats && stats.length > 0 && (
                         <>

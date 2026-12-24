@@ -2,12 +2,12 @@
   <title>Blog</title>
   <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
     <path fill="#fff" d="M0 0h24v24H0z"/>
-    <path d="m22.1 9.5-9.7 9.7" stroke="#000" stroke-width="6.2" stroke-linecap="round"/>
+    <path d="m21 11-8.5 8.5" stroke="#000" stroke-width="7" stroke-linecap="round"/>
   </mask>
   <g mask="url(#gap)">
-    <path opacity=".4" d="M6 2h6v4.5A2.5 2.5 0 0 0 14.5 9H19v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Z"/>
-    <path d="M13.5 2.3 18.7 7.5h-4.2a1 1 0 0 1-1-1Z"/>
-    <path d="M7 12.5h6M7 16.5h3.5" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round"/>
+    <path opacity=".4" d="M5.5 1.5h6.25V6a3 3 0 0 0 3 3H19v10.5a3 3 0 0 1-3 3H5.5a3 3 0 0 1-3-3v-15a3 3 0 0 1 3-3Z"/>
+    <path d="M13.25 1.75 18.75 7.25h-4a1.5 1.5 0 0 1-1.5-1.5Z"/>
+    <path d="M6.5 12.25H12M6.5 16.5h2.5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/>
   </g>
-  <path d="m18.7 10.9 2.4 2.4-6.3 6.3-3.1.9a.4.4 0 0 1-.5-.5l.9-3.1ZM19.6 10l.7-.7a1.2 1.2 0 0 1 1.7 0l.7.7a1.2 1.2 0 0 1 0 1.7l-.7.7Z"/>
+  <path d="m18 10.7 3.3 3.3-6.1 6.1-3.7 1.05a.5.5 0 0 1-.62-.62l1.05-3.7ZM19.05 9.65l.6-.6a1.5 1.5 0 0 1 2.12 0l1.18 1.18a1.5 1.5 0 0 1 0 2.12l-.6.6Z"/>
 </svg>

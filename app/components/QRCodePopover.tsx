@@ -16,9 +16,9 @@ const QRCodePopover = ({ id, isOpen, qrCodeImg, label, onClose }: QRCodePopoverP
     if (!qrCodeImg) return null
     return (
         <div id={id} role="dialog" aria-label={`${label} QR code`} className="project-preview profile-card profile-qr">
-            <header className="profile-card-header">
+            <header className="preview-header">
                 <div className="profile-card-identity">
-                    <div className="profile-card-title">
+                    <div className="preview-heading">
                         <h3>{label}</h3>
                     </div>
                 </div>

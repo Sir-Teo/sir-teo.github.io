@@ -2,10 +2,11 @@
 
 Project pills open anchored cards with keyboard and touch support. Cards stay within the viewport, including small portrait and short landscape screens.
 
-All hover cards share a compact header with icon-only open/copy and close actions.
-Header targets are 32px on desktop and 44px on touch devices, with accessible
-names, tooltips and visible keyboard focus. Repeated subtitles and project
-footers are omitted. Profile cards retain readable stat labels and values, with
+All hover cards share one header: the link's icon, its name, the one-line `meta`
+description and a labeled Play, Watch or Open action. Cards wait 180ms on first
+hover, then 50ms between neighbours, and grow from their button while other links
+dim. The close button appears on touch devices only; pointers leave and Escape
+dismisses elsewhere. Touch targets are 44px. Profile cards retain readable stat labels and values, with
 one small freshness/source line; exact timestamps remain in the tooltip.
 
 The shared card interface and stats refresh code load on the first open, in a

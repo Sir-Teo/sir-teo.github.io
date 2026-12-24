@@ -35,6 +35,12 @@ const StatCard = dynamic(() => import('./StatCard'), { ssr: false })
 const FOCUS_RING =
     'rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-slate-500 dark:focus-visible:ring-offset-slate-950'
 
+// Pause before the first card so passing over the page stays quiet; once one has
+// been open, neighbours follow almost immediately, like a menu bar.
+const FIRST_CARD_DELAY = 180
+const NEXT_CARD_DELAY = 50
+let lastCardSeenAt = -Infinity
+
 // True when the primary pointer can hover (a desktop mouse). On touch devices it
 // is false, so the stat cards switch from hover-reveal to tap-reveal.
 function useCanHover() {
@@ -63,7 +69,7 @@ export default function Links() {
     }
     return (
         <>
-            <div className="space-y-5 sm:space-y-6">
+            <div className="link-groups space-y-5 sm:space-y-6">
                 {/* Profile links and projects share the same pills and preview behavior. */}
                 {linkGroups.map(({ category, items }) => {
                     if (items.length === 0) return null
@@ -235,7 +241,15 @@ const LinkChip = memo(function LinkChip({
                       if (event.pointerType === 'touch') return
                       cancelLeave()
                       cancelEnter()
-                      if (!cardOpen) enterTimerRef.current = window.setTimeout(() => setCardOpen(true), 90)
+                      if (cardOpen) return
+                      // Fetch the card code during the pause so the first card is not late.
+                      void import('./StatCard')
+                      const warm =
+                          performance.now() - lastCardSeenAt < 500 || document.querySelector('[data-hover-card]')
+                      enterTimerRef.current = window.setTimeout(
+                          () => setCardOpen(true),
+                          warm ? NEXT_CARD_DELAY : FIRST_CARD_DELAY
+                      )
                   },
                   onPointerLeave: (event: ReactPointerEvent<HTMLElement>) => {
                       if (event.pointerType === 'touch') return
@@ -255,6 +269,13 @@ const LinkChip = memo(function LinkChip({
             if (leaveTimerRef.current !== null) window.clearTimeout(leaveTimerRef.current)
         }
     }, [])
+
+    useEffect(() => {
+        if (!cardOpen) return
+        return () => {
+            lastCardSeenAt = performance.now()
+        }
+    }, [cardOpen])
 
     // Escape dismisses previews everywhere; touch previews also close on an outside tap.
     useEffect(() => {

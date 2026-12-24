@@ -1,9 +1,11 @@
 <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
   <title>Xiangqi general piece</title>
   <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
-    <circle cx="12" cy="12" r="9" fill="#fff"/>
-    <path d="M7.5 8.75v4M9.7 7v5.2c0 2-.6 3.5-2 4.7M12 14.4V9.7h4.9v3.9c0 .7-.35.95-1.25.9M14.45 7v10.2" fill="none" stroke="#000" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="#fff" d="M0 0h24v24H0z"/>
+    <path d="M6.75 8.4v4.4M9.25 6.2v6c0 2.2-.7 3.8-2.3 5.2M12 14.9V9.3h5.5v4.5c0 .85-.4 1.15-1.4 1.1M14.75 6v12" fill="none" stroke="#000" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
   </mask>
-  <circle opacity=".4" cx="12" cy="12" r="11"/>
-  <circle cx="12" cy="12" r="9" mask="url(#cut)"/>
+  <g mask="url(#cut)">
+    <circle cx="12" cy="12" r="9.75"/>
+    <path opacity=".4" fill-rule="evenodd" d="M12 .5a11.5 11.5 0 1 0 0 23 11.5 11.5 0 0 0 0-23Zm0 1.75a9.75 9.75 0 1 1 0 19.5 9.75 9.75 0 0 1 0-19.5Z"/>
+  </g>
 </svg>

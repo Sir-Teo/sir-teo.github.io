@@ -118,8 +118,9 @@ html {
     border-radius: 8px;
     color: var(--chip);
     background: color-mix(in srgb, var(--chip) 11%, transparent);
-    transition: background-color 150ms;
+    transition: background-color 150ms, transform 200ms cubic-bezier(.2, .9, .3, 1.4);
 }
+.link-badge .link-icon { transition: background-color 150ms; }
 .dark .link-badge { background: color-mix(in srgb, var(--chip) 17%, transparent); }
 .link-chip:active { transform: scale(.97); }
 [aria-expanded='true'] > .link-chip,
@@ -129,10 +130,20 @@ html {
         border-color: color-mix(in srgb, var(--chip) 60%, transparent);
         box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--chip) 45%, transparent);
     }
-    .link-chip:hover .link-badge { background: color-mix(in srgb, var(--chip) 20%, transparent); }
+    /* The badge fills with the brand color and its icon flips to the surface color. */
+    .link-chip:hover .link-badge { color: #fff; background: var(--chip); transform: scale(1.07); }
+    .link-chip:hover .link-icon { background-color: #fff; }
+    .dark .link-chip:hover .link-badge { color: #0b1220; }
+    .dark .link-chip:hover .link-icon { background-color: #0b1220; }
+    /* The pointer leaves cards by itself, so only touch needs the close button. */
+    [data-hover-card] .preview-close { display: none; }
+    /* Quiet everything else while a card is open. */
+    .link-groups li { transition: opacity 200ms; }
+    .link-groups:has([aria-haspopup][aria-expanded='true']) li:not(:has([aria-expanded='true'])) { opacity: .6; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .link-chip, .link-badge { transition: none; }
+    .link-chip, .link-badge, .link-badge .link-icon, .link-groups li, .preview-open { transition: none; }
+    .link-chip:hover .link-badge { transform: none; }
 }
 
 .avatar-ring {
@@ -169,23 +180,39 @@ html {
     --preview-soft: #202e41;
     box-shadow: 0 12px 36px -12px #0009;
 }
-.preview-header, .profile-card-header {
+.preview-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    padding: 4px 6px 4px 12px;
+    gap: 9px;
+    padding: 10px;
 }
-.preview-header h3, .profile-card-title h3 {
-    display: flex;
+.preview-header .link-badge { --chip: var(--ic, #475569); }
+.dark .preview-header .link-badge { --chip: var(--icd, var(--ic, #cbd5e1)); }
+.preview-heading { flex: 1; min-width: 0; }
+.preview-heading h3 { font-size: 13px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
+.preview-heading p {
+    overflow: hidden;
+    color: var(--preview-muted);
+    font-size: 11.5px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.preview-open {
+    display: inline-flex;
     align-items: center;
-    gap: 7px;
-    min-width: 0;
+    gap: 4px;
+    min-height: 30px;
+    padding: 0 9px 0 11px;
+    border-radius: 8px;
+    color: var(--preview-text);
+    background: var(--preview-soft);
     font-size: 12px;
-    font-weight: 550;
-    letter-spacing: -.01em;
+    font-weight: 600;
+    transition: color 150ms, background-color 150ms;
 }
-.preview-title-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--preview-accent); }
+.preview-open svg { width: 12px; height: 12px; stroke-width: 1.8; }
+.preview-open:hover { color: var(--preview-bg); background: var(--preview-text); }
 .preview-actions { display: flex; align-items: center; flex-shrink: 0; }
 .preview-icon-action {
     display: inline-grid;
@@ -205,8 +232,6 @@ html {
 
 /* Stats keep their labels and values; identity and actions fit on one line. */
 .profile-card { --preview-accent-light: #52667c; --preview-accent-dark: #bdcde0; }
-.profile-card-title { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.profile-card-title .link-icon { width: 14px; height: 14px; }
 .profile-card-meta {
     padding: 0 12px 2px;
     color: var(--preview-muted);
@@ -442,7 +467,6 @@ li[data-selected='true'] .video-thumbnail img { opacity: 1; }
 }
 .video-watch svg { width: 14px; height: 14px; }
 @media (max-width: 380px) {
-    .preview-header { padding-left: 12px; }
     .video-thumbnail { width: 44px; }
     .video-preview-choice { gap: 7px; padding: 4px; }
     .video-row-text strong { font-size: 11px; }
@@ -454,7 +478,7 @@ li[data-selected='true'] .video-thumbnail img { opacity: 1; }
         gap: 12px;
         align-items: center;
     }
-    .project-preview-videos .preview-header { padding-top: 0; padding-bottom: 0; }
+    .preview-header { padding-top: 5px; padding-bottom: 5px; }
     .preview-video-gallery .video-thumbnail { width: 44px; }
     .preview-video-gallery .video-preview-choice { padding: 6px; gap: 8px; }
     .preview-video-gallery .video-row-text strong { font-size: 11px; }
@@ -462,7 +486,7 @@ li[data-selected='true'] .video-thumbnail img { opacity: 1; }
 @media (max-height: 400px) {
     .game-film .preview-film, .film-loading {
         aspect-ratio: auto;
-        height: min(216px, calc(100dvh - 100px));
+        height: min(216px, calc(100dvh - 104px));
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -532,7 +556,6 @@ li[data-selected='true'] .video-thumbnail img { opacity: 1; }
     .review-board { width: min(100%, 218px); }
     .review-board-xiangqi { width: min(100%, 196px); }
     .recorded-review { padding: 0 12px; }
-    .project-preview-chess .preview-header, .project-preview-xiangqi .preview-header, .project-preview-go .preview-header { padding-top: 0; padding-bottom: 0; }
 }
 @media (max-height: 380px) and (min-width: 520px) {
     .review-transport { margin-bottom: 2px; }
@@ -543,5 +566,6 @@ li[data-selected='true'] .video-thumbnail img { opacity: 1; }
 /* Small icons stay visually quiet; touch targets retain comfortable spacing. */
 @media (hover: none), (pointer: coarse) {
     .preview-icon-action, .review-transport button { width: 44px; height: 44px; }
+    .preview-open { min-height: 44px; padding: 0 12px 0 14px; }
     .review-lines button { min-height: 44px; }
 }

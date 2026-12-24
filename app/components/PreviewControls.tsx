@@ -1,3 +1,7 @@
+import type { CSSProperties, ReactNode } from 'react'
+import type { LinkItem } from '../data/profile'
+import IconMask from './LinkIcon'
+
 export function ExternalArrow() {
     return (
         <svg
@@ -14,18 +18,50 @@ export function ExternalArrow() {
     )
 }
 
-export function PreviewLink({ href, label }: { href: string; label: string }) {
+// Say what the click does: games are played, videos watched, everything else opened.
+function actionFor(link: LinkItem) {
+    const mode = link.preview?.mode
+    if (!mode || mode === 'finos' || mode === 'ideas') return 'Open'
+    return mode === 'videos' ? 'Watch' : 'Play'
+}
+
+// One header for every card: what it is, a line about it, and a clear way in.
+export function PreviewHeader({
+    link,
+    action,
+    children,
+}: {
+    link: LinkItem
+    action?: ReactNode
+    children?: ReactNode
+}) {
+    const verb = actionFor(link)
     return (
-        <a
-            className="preview-icon-action"
-            href={href}
-            target={href.startsWith('mailto:') ? undefined : '_blank'}
-            rel="noopener noreferrer"
-            aria-label={label}
-            title={label}
-        >
-            <ExternalArrow />
-        </a>
+        <header className="preview-header" style={{ '--ic': link.color, '--icd': link.colorDark } as CSSProperties}>
+            <span className="link-badge">
+                <IconMask link={link} className={link.iconStyle === 'original' ? 'h-full w-full' : 'h-5 w-5'} />
+            </span>
+            <div className="preview-heading">
+                <h3>{link.label}</h3>
+                {link.meta && <p>{link.meta}</p>}
+            </div>
+            <div className="preview-actions">
+                {action ??
+                    (link.href && (
+                        <a
+                            className="preview-open"
+                            href={link.href}
+                            target={link.href.startsWith('mailto:') ? undefined : '_blank'}
+                            rel="noopener noreferrer"
+                            aria-label={`${verb} ${link.label}`}
+                        >
+                            {verb}
+                            <ExternalArrow />
+                        </a>
+                    ))}
+                {children}
+            </div>
+        </header>
     )
 }
 

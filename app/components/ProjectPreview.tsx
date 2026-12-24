@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { LinkItem } from '../data/profile'
 import dynamic from 'next/dynamic'
 import PreviewFilm from './PreviewFilm'
-import { ExternalArrow, PreviewClose, PreviewLink } from './PreviewControls'
+import { ExternalArrow, PreviewClose, PreviewHeader } from './PreviewControls'
 
 const GamePreview = dynamic(() => import('./GamePreview'), {
     loading: () => (
@@ -45,16 +45,9 @@ export default function ProjectPreview({ link, onClose }: { link: LinkItem; onCl
                 } as CSSProperties
             }
         >
-            <header className="preview-header">
-                <h3>
-                    <span className="preview-title-dot" aria-hidden="true" />
-                    {link.label}
-                </h3>
-                <div className="preview-actions">
-                    {link.href && <PreviewLink href={link.href} label={`Open ${link.label}`} />}
-                    <PreviewClose onClose={onClose} label={`Close ${link.label} preview`} />
-                </div>
-            </header>
+            <PreviewHeader link={link}>
+                <PreviewClose onClose={onClose} label={`Close ${link.label} preview`} />
+            </PreviewHeader>
             {preview.mode === 'videos' ? (
                 <VideoGallery videos={preview.videos ?? []} reducedMotion={reducedMotion} />
             ) : preview.mode === 'chess' || preview.mode === 'xiangqi' || preview.mode === 'go' ? (
