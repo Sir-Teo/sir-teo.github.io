@@ -39,6 +39,17 @@ existing build guard caps them at 250 KiB and 50 KiB respectively and verifies
 that they are absent from the initial page. Only the open card loads the clip;
 hidden tabs pause playback and reduced-motion users see the poster until Play.
 
+## Quod
+
+One 13-second silent loop of the actual browser app solving `integrate x^2 sin x`
+and `solve y'' + y = sin(2x)`, each graded Proved. Captured on December 24, 2026
+from a local build of `Sir-Teo/quod` at `6c29657`; the engine's answers are
+unedited and only the typing is paced. It uses the shared player, 640 × 360 H.264
+at 24 fps, CRF 25, with the same 250 KiB / 50 KiB build caps as FinOS. The card
+opens the GitHub repository because the hosted copy lacks its WebAssembly file.
+
+StatsEye has no public page, so its card shows a `status` label and no link.
+
 ## Game films
 
 Each game has one short silent loop of actual gameplay, using the same `PreviewFilm.tsx` surface as the explainers. The card contains a title, film, small pause/play control and an external-link icon in the header. Scene tabs, magnification, embedded games and their launch controls have been removed.

@@ -55,7 +55,8 @@ function buildFS(): Dir {
         social[`${slug(l.label)}.link`] = `${l.label}\n${dest}\n`
     }
     const work: Dir = {}
-    for (const p of projects) work[`${slug(p.label)}.link`] = `${p.label}\n${p.meta ?? ''}\n${p.href}\n`
+    for (const p of projects)
+        work[`${slug(p.label)}.link`] = `${p.label}\n${p.meta ?? ''}\n${p.href ?? p.status ?? ''}\n`
     // Derive contact details from the link data so this never drifts.
     const contactRows = ['Email', 'LinkedIn', 'Discord'].flatMap(label => {
         const link = links.find(l => l.label === label)
@@ -940,6 +941,8 @@ export default function Terminal({ open, onClose }: { open: boolean; onClose: ()
                         return [{ text: `open: could not copy ${link.label} handle: ${link.handle}`, tone: 'err' }]
                     }
                 }
+                if (link.status)
+                    return [{ text: `${link.label}: ${link.status.toLowerCase()}, no public page yet`, tone: 'dim' }]
                 return [{ text: `${link.label}: scan the QR code shown on the page`, tone: 'accent' }]
             },
             history: args => {

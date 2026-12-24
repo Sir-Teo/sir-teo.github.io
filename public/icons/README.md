@@ -9,7 +9,7 @@ monochrome icon mask. Duolingo owns the mark; it identifies the linked profile.
 
 # Drawn icons
 
-`blog`, `gallery`, `online-go`, `finos`, `ideas`, `castle`, `royale`, `swords`,
+`blog`, `gallery`, `online-go`, `finos`, `statseye`, `quod`, `ideas`, `castle`, `royale`, `swords`,
 `kings`, `palm`, `chess`, `xiangqi` and `go-board` are original two-tone icons on a
 24 × 24 grid. Solid shapes carry the silhouette and 40–45% opacity shapes carry
 depth; both take the link's color because icons render as an alpha mask. They are

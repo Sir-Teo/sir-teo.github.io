@@ -21,7 +21,7 @@ export function ExternalArrow() {
 // Say what the click does: games are played, videos watched, everything else opened.
 function actionFor(link: LinkItem) {
     const mode = link.preview?.mode
-    if (!mode || mode === 'finos' || mode === 'ideas') return 'Open'
+    if (!mode || mode === 'finos' || mode === 'quod' || mode === 'ideas') return 'Open'
     return mode === 'videos' ? 'Watch' : 'Play'
 }
 
@@ -47,7 +47,7 @@ export function PreviewHeader({
             </div>
             <div className="preview-actions">
                 {action ??
-                    (link.href && (
+                    (link.href ? (
                         <a
                             className="preview-open"
                             href={link.href}
@@ -58,6 +58,8 @@ export function PreviewHeader({
                             {verb}
                             <ExternalArrow />
                         </a>
+                    ) : (
+                        link.status && <span className="preview-status">{link.status}</span>
                     ))}
                 {children}
             </div>

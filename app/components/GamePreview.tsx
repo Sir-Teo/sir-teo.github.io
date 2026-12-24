@@ -9,6 +9,7 @@ const films = {
     kings: { name: 'game-kings', title: 'Arthur charging an enemy hero in Honor of Kings' },
     postcard: { name: 'game-gta', title: 'Exploring San Andreas' },
     finos: { name: 'finos-app', title: 'Opening a recorded FinOS research report and reviewing its sources' },
+    quod: { name: 'quod-app', title: 'Solving an integral and a differential equation in Quod, each marked proved' },
     ideas: { name: 'ideas-map', title: 'Tracing connections across the main Ideas, Visualized graph' },
 }
 

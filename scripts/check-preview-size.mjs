@@ -79,6 +79,16 @@ for (const extension of ['mp4', 'webp']) {
 }
 console.log(`FinOS app clip + poster: ${(finosBytes / 1024).toFixed(1)} KiB; shares the lazy film player.`)
 
+let quodBytes = 0
+for (const extension of ['mp4', 'webp']) {
+    const file = `/previews/quod-app.${extension}`
+    const size = (await readFile(resolve(root, file.slice(1)))).length
+    if (size > (extension === 'mp4' ? 250 : 50) * 1024) throw new Error(`Quod asset exceeds budget: ${file}`)
+    if (html.includes(file)) throw new Error(`Quod media must load only on demand: ${file}`)
+    quodBytes += size
+}
+console.log(`Quod app clip + poster: ${(quodBytes / 1024).toFixed(1)} KiB; shares the lazy film player.`)
+
 let ideasBytes = 0
 for (const extension of ['mp4', 'webp']) {
     const file = `/previews/ideas-map.${extension}`

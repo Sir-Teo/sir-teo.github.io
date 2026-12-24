@@ -16,7 +16,8 @@ export const statsSnapshots: Record<StatsId, StatsSnapshot> = snapshots
 
 export type LinkItem = {
     label: string
-    href?: string // omit/empty to hide the link
+    href?: string // omit/empty to hide the link, unless `status` says why there is none
+    status?: string // shown in the card in place of the Open button, e.g. 'Private'
     icon: string // local icon asset, tinted through a mask unless iconStyle is original
     iconStyle?: 'original' // preserve a brand asset's own colors
     color: string // brand color for the icon
@@ -39,6 +40,7 @@ export type LinkItem = {
             | 'go'
             | 'videos'
             | 'finos'
+            | 'quod'
             | 'ideas'
         videos?: {
             id: string
@@ -211,6 +213,26 @@ export const projects: LinkItem[] = [
         preview: {
             mode: 'finos',
         },
+    },
+    {
+        // The repository is private and has no public page; add an href once it does.
+        label: 'StatsEye',
+        icon: '/icons/statseye.svg',
+        color: '#EA580C',
+        colorDark: '#FB923C',
+        category: 'Projects',
+        meta: 'Sports forecasting engine',
+        status: 'Private',
+    },
+    {
+        label: 'Quod',
+        href: 'https://github.com/Sir-Teo/quod',
+        icon: '/icons/quod.svg',
+        color: '#006C10',
+        colorDark: '#53C556',
+        category: 'Projects',
+        meta: 'Computer algebra that checks its answers',
+        preview: { mode: 'quod' },
     },
     {
         label: 'Explainer videos',

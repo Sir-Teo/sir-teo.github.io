@@ -1,0 +1,7 @@
+<svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <title>Eye with chart bars</title>
+  <path opacity=".45" fill-rule="evenodd" d="M12 3.5c5 0 8.9 3.2 11 7.6a2 2 0 0 1 0 1.8c-2.1 4.4-6 7.6-11 7.6S3.1 17.3 1 12.9a2 2 0 0 1 0-1.8C3.1 6.7 7 3.5 12 3.5Zm0 2.3a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4Z"/>
+  <rect x="7.9" y="11.8" width="2.2" height="3.7" rx=".8"/>
+  <rect x="10.9" y="10" width="2.2" height="5.5" rx=".8"/>
+  <rect x="13.9" y="8" width="2.2" height="7.5" rx=".8"/>
+</svg>

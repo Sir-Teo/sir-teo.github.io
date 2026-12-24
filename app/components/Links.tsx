@@ -22,7 +22,9 @@ import { categories, links, projects, type LinkItem } from '../data/profile'
 const allLinks = [...links, ...projects]
 const linkGroups = categories.map(category => ({
     category,
-    items: allLinks.filter(link => link.category === category && (link.href || link.qrcode || link.handle)),
+    items: allLinks.filter(
+        link => link.category === category && (link.href || link.qrcode || link.handle || link.status)
+    ),
 }))
 
 // Download optional interfaces only when opened. Keep the terminal mounted after
@@ -439,24 +441,40 @@ const LinkChip = memo(function LinkChip({
                 }
             }}
         >
-            <a
-                ref={setTriggerRef}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex ${FOCUS_RING}`}
-                // On touch, the first tap reveals the stat card instead of navigating;
-                // tapping the chip again dismisses it. The card has an explicit Open action.
-                onClick={event => {
-                    if (event.detail !== 0 && showCard && (!canHover || pointerTypeRef.current === 'touch')) {
-                        event.preventDefault()
-                        setCardOpen(!cardOpen)
-                    }
-                }}
-                {...triggerCardProps}
-            >
-                <ChipInner link={link} />
-            </a>
+            {link.href ? (
+                <a
+                    ref={setTriggerRef}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex ${FOCUS_RING}`}
+                    // On touch, the first tap reveals the stat card instead of navigating;
+                    // tapping the chip again dismisses it. The card has an explicit Open action.
+                    onClick={event => {
+                        if (event.detail !== 0 && showCard && (!canHover || pointerTypeRef.current === 'touch')) {
+                            event.preventDefault()
+                            setCardOpen(!cardOpen)
+                        }
+                    }}
+                    {...triggerCardProps}
+                >
+                    <ChipInner link={link} />
+                </a>
+            ) : (
+                // Nothing to open yet: the chip only shows its card.
+                <button
+                    ref={setTriggerRef}
+                    type="button"
+                    className={`inline-flex ${FOCUS_RING}`}
+                    onClick={() => {
+                        cancelEnter()
+                        setCardOpen(!canHover || pointerTypeRef.current === 'touch' ? !cardOpen : true)
+                    }}
+                    {...triggerCardProps}
+                >
+                    <ChipInner link={link} />
+                </button>
+            )}
             {showCard && cardOpen && (
                 <StatCard id={statCardId} triggerRef={triggerRef} link={link} onClose={closeCard} />
             )}

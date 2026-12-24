@@ -408,6 +408,7 @@ html {
 }
 .preview-open svg { width: 12px; height: 12px; stroke-width: 1.8; }
 .preview-open:hover { color: var(--preview-bg); background: var(--preview-text); }
+.preview-status { padding: 3px 9px; border: 1px solid var(--preview-line); border-radius: 999px; color: var(--preview-muted); font-size: 11px; line-height: 1.4; }
 .preview-actions { display: flex; align-items: center; flex-shrink: 0; }
 .preview-icon-action {
     display: inline-grid;
