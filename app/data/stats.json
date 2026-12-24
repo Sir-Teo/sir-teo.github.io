@@ -157,27 +157,6 @@
             }
         ]
     },
-    "devpost": {
-        "checkedAt": "2026-10-23T19:48:21Z",
-        "stats": [
-            {
-                "label": "Projects",
-                "value": "1"
-            },
-            {
-                "label": "Hackathons",
-                "value": "2"
-            },
-            {
-                "label": "Achievements",
-                "value": "1"
-            },
-            {
-                "label": "Likes",
-                "value": "1"
-            }
-        ]
-    },
     "scholar": {
         "checkedAt": "2026-12-03T19:34:00Z",
         "stats": [
@@ -260,27 +239,6 @@
             {
                 "label": "Following",
                 "value": "577"
-            }
-        ]
-    },
-    "steam": {
-        "checkedAt": "2026-12-03T19:34:00Z",
-        "stats": [
-            {
-                "label": "Level",
-                "value": "47"
-            },
-            {
-                "label": "Games",
-                "value": "57"
-            },
-            {
-                "label": "Badges",
-                "value": "11"
-            },
-            {
-                "label": "Reviews",
-                "value": "17"
             }
         ]
     },

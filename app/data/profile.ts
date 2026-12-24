@@ -84,17 +84,6 @@ export const links: LinkItem[] = [
         stats: statsSnapshots.kaggle.stats,
     },
     {
-        label: 'Devpost',
-        href: 'https://devpost.com/zengwc-teo2016',
-        icon: '/icons/devpost.svg',
-        color: '#003E54',
-        colorDark: '#7dd3fc',
-        category: 'Work & Research',
-        meta: '@zengwc-teo2016',
-        statsId: 'devpost',
-        stats: statsSnapshots.devpost.stats,
-    },
-    {
         label: 'Blog',
         href: 'https://teozeng.dev/blogs/',
         icon: '/icons/blog.svg',
@@ -149,23 +138,6 @@ export const links: LinkItem[] = [
             'https://www.strava.com/athletes/206183585/activity-summary/9ff06a679bccbf2e555dc5c4088ade021db852c0',
     },
     {
-        // Clash of Clans has no official public player page; ClashOfStats hosts
-        // the profile by tag.
-        label: 'Clash of Clans',
-        href: 'https://www.clashofstats.com/players/sir_teo-QP8UV90/summary',
-        icon: '/icons/clashofclans.svg',
-        color: '#E9A409',
-        category: 'Play & Hobbies',
-        meta: 'Tag #QP8UV90',
-        stats: [
-            { label: 'Town Hall', value: '18' },
-            { label: 'XP', value: '241' },
-            { label: 'Trophies', value: '1,724' },
-            { label: 'Best', value: '5,561' },
-        ],
-    },
-
-    {
         label: 'Duolingo',
         href: 'https://www.duolingo.com/profile/sirteo',
         icon: '/icons/duolingo.webp',
@@ -188,17 +160,6 @@ export const links: LinkItem[] = [
         meta: 'Go (Weiqi)',
         statsId: 'ogs',
         stats: statsSnapshots.ogs.stats,
-    },
-    {
-        label: 'Steam',
-        href: 'https://steamcommunity.com/profiles/76561198413328513/',
-        icon: '/icons/steam.svg',
-        color: '#1B2838',
-        colorDark: '#66C0F4',
-        category: 'Play & Hobbies',
-        meta: 'Master Teo',
-        statsId: 'steam',
-        stats: statsSnapshots.steam.stats,
     },
 
     // ── Photography ──────────────────────────────────────────────────
