@@ -48,7 +48,7 @@ export default function Home() {
                 </div>
             </header>
 
-            <section className="mt-6 sm:mt-7">
+            <section id="links-root" className="mt-6 sm:mt-7">
                 <Links />
             </section>
         </main>

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build --webpack && npm run check:preview-size",
+    "build": "next build --webpack && node scripts/lighten.mjs && npm run check:preview-size",
     "start": "next start",
     "lint": "npm run eslint",
     "eslint": "./node_modules/.bin/eslint \"app/**/*.{js,jsx,ts,tsx}\"",
@@ -45,8 +45,10 @@
     "typescript": "5.1.6"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "lint-staged": "^13.2.2",
     "pre-commit": "^2.0.0",
+    "preact": "^11.3.0",
     "prettier": "^2.8.8",
     "vitest": "^4.1.9"
   },

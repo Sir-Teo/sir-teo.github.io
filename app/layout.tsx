@@ -42,7 +42,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <script dangerouslySetInnerHTML={{ __html: themeInit }} />
             </head>
             <body className="bg-white text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
-                <ThemeToggle />
+                <div id="theme-root">
+                    <ThemeToggle />
+                </div>
                 {children}
             </body>
         </html>

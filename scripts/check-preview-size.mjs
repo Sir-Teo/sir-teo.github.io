@@ -13,7 +13,7 @@ async function javascript(directory) {
     }
     return files
 }
-const files = await javascript(resolve(root, '_next/static/chunks'))
+const files = await javascript(resolve(root, '_app'))
 const games = []
 const reviews = []
 const cards = []
@@ -35,18 +35,21 @@ if (bytes > 8 * 1024 || gzip > 4 * 1024) {
 const html = await readFile(resolve(root, 'index.html'), 'utf8')
 if (cards.length !== 1 || cards[0].gzip > 20 * 1024) throw new Error('Hover cards must stay in one on-demand chunk below 20 KiB gzip')
 if (terminals.length !== 1) throw new Error('Terminal must stay in a separate on-demand chunk')
-const scripts = [...new Set([...html.matchAll(/<script[^>]+src="([^"]+\.js)"/g)].map(match => match[1]))]
+const scripts = [...new Set([...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+\.js)"/g)].map(match => match[1]))]
 let initialGzip = 0
 for (const script of scripts) {
     const path = resolve(root, script.replace(/^\//, ''))
     if ([...games, ...reviews, ...cards, ...terminals].some(chunk => path === chunk.path)) throw new Error('Hover cards and terminal must remain lazy-loaded')
     initialGzip += gzipSync(await readFile(path)).length
 }
-if (initialGzip > 184 * 1024) throw new Error(`Initial scripts exceed 184 KiB gzip: ${(initialGzip / 1024).toFixed(1)} KiB`)
+if (initialGzip > 24 * 1024) throw new Error(`Initial scripts exceed 24 KiB gzip: ${(initialGzip / 1024).toFixed(1)} KiB`)
 console.log(`On demand: ${(cards[0].gzip / 1024).toFixed(1)} KiB hover cards; ${(terminals[0].gzip / 1024).toFixed(1)} KiB terminal (gzip).`)
 console.log(
     `Game film code: ${(bytes / 1024).toFixed(1)} KiB raw / ${(gzip / 1024).toFixed(1)} KiB gzip; loaded on demand.`
 )
+const htmlGzip = gzipSync(html).length
+if (htmlGzip > 32 * 1024) throw new Error(`Page with inlined CSS and icons exceeds 32 KiB gzip: ${(htmlGzip / 1024).toFixed(1)} KiB`)
+console.log(`Page with inlined CSS and icons: ${(htmlGzip / 1024).toFixed(1)} KiB gzip.`)
 let mediaBytes = 0
 for (const game of ['crown', 'royale-arena', 'rift', 'kings', 'gta']) {
     for (const extension of ['mp4', 'webp']) {

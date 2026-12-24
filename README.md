@@ -24,6 +24,15 @@ bundled snapshot supersedes older browser caches, including when a provider fail
 Other platforms remain labeled, dated profile snapshots. No API keys, self-hosted backend, scheduled workflow,
 or new GitHub Action is used for stats; the existing Pages deployment is unchanged.
 
+### How the page stays fast
+
+`next dev` runs the normal Next.js app. `npm run build` then runs
+`scripts/lighten.mjs`, which bundles the same components with Preact
+(`app/client/main.tsx`), puts the CSS and icons inside the HTML, and drops the
+Next.js runtime. Only `Links` and `ThemeToggle` run in the browser, so a new
+interactive component outside them must be added to `app/client/main.tsx`.
+`scripts/check-preview-size.mjs` fails the build if the page grows past its budget.
+
 The October 23, 2026 refresh checked all seven existing public-data providers and
 the following profile pages. These manual sources do not gain browser polling:
 

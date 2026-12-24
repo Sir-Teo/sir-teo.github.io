@@ -2,6 +2,10 @@ import type { CSSProperties } from 'react'
 import type { LinkItem } from '../data/profile'
 
 // Most icons are tinted silhouettes; original brand assets preserve their colors.
+// The published bundle reads icons from CSS variables that scripts/lighten.mjs puts in the page.
+const iconUrl = (icon: string) =>
+    process.env.INLINE_ICONS ? `var(--icon-${icon.replace(/^.*\/|\.svg$/g, '')})` : `url(${icon})`
+
 export default function IconMask({ link, className = 'h-4 w-4' }: { link: LinkItem; className?: string }) {
     if (link.iconStyle === 'original') {
         return (
@@ -17,8 +21,8 @@ export default function IconMask({ link, className = 'h-4 w-4' }: { link: LinkIt
                 {
                     '--ic': link.color,
                     '--icd': link.colorDark,
-                    maskImage: `url(${link.icon})`,
-                    WebkitMaskImage: `url(${link.icon})`,
+                    maskImage: iconUrl(link.icon),
+                    WebkitMaskImage: iconUrl(link.icon),
                     maskRepeat: 'no-repeat',
                     WebkitMaskRepeat: 'no-repeat',
                     maskPosition: 'center',
