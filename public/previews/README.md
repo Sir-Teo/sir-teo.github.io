@@ -47,10 +47,9 @@ from a local build of `Sir-Teo/quod` at `6c29657`; the engine's answers are
 unedited, the typing is paced, and recording-only CSS keeps the reason line clear of
 the pause button. It uses the shared player, 640 × 360 H.264
 at 24 fps, CRF 25, with the same 250 KiB / 50 KiB build caps as FinOS. The card
-opens the GitHub repository because the hosted copy lacks its WebAssembly file.
+opens the live app at `https://teozeng.dev/quod/`.
 
-StatsEye has no public page, so its pill carries a lock
-and its card shows a `status` label in place of Open.
+StatsEye opens its live page at `https://teozeng.dev/statseye/`.
 
 ## Game films
 

@@ -214,18 +214,17 @@ export const projects: LinkItem[] = [
         },
     },
     {
-        // The repository is private and has no public page; add an href once it does.
         label: 'StatsEye',
+        href: 'https://teozeng.dev/statseye/',
         icon: '/icons/statseye.svg',
         color: '#EA580C',
         colorDark: '#FB923C',
         category: 'Projects',
         meta: 'Sports forecasting engine',
-        status: 'Private',
     },
     {
         label: 'Quod',
-        href: 'https://github.com/Sir-Teo/quod',
+        href: 'https://teozeng.dev/quod/',
         icon: '/icons/quod.svg',
         color: '#006C10',
         colorDark: '#53C556',
